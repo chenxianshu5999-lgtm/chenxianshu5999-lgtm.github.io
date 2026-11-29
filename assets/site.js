@@ -53,8 +53,8 @@ const CATEGORIES = ['Oil', 'Illustration', 'Training', 'Draft', 'Concept'];
 // English names for the projects, shown when the gallery is folded by project.
 // The table keeps the Chinese names; only the label shown here changes.
 const PROJECT_EN = {
-  '旧莫比斯': 'MOBIS (Old Version)',
-  '新莫比斯': 'MOBIS (New Version)',
+  '旧莫比斯': 'MOBIS.Old Version',
+  '新莫比斯': 'MOBIS.New Version',
   '拉法蒂尼语言支': 'Rafatis-Rafatini Language Branch',
   '天上蠕虫馆': 'Skyborne Vermarium',
   '幻肢': 'Phantom Limb',
