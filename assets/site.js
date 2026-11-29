@@ -82,6 +82,11 @@ function workCard(w) {
     btn.append(img); fig.append(btn);
     btn.addEventListener('click', () => {
       const open = !fig.classList.contains('is-open');
+      // Only one picture is enlarged at a time across the site.
+      if (open) for (const o of document.querySelectorAll('.work-image.is-open')) {
+        o.classList.remove('is-open');
+        o.querySelector('button')?.setAttribute('aria-pressed', 'false');
+      }
       fig.classList.toggle('is-open', open);
       btn.setAttribute('aria-pressed', String(open));
     });
@@ -433,7 +438,7 @@ const render = {
       b.setAttribute('aria-label', `Open ${c.w.title || 'work'}`);
       const img = el('img'); img.src = asset(c.w.image); img.alt = c.w.title || ''; img.loading = 'lazy';
       b.append(img); f.append(b); a.append(f);
-      a.addEventListener('click', () => openAt(c.art));
+      a.addEventListener('click', () => openViewer(c.art));
       return a;
     };
     const buildAlt = (key) => {
@@ -464,12 +469,34 @@ const render = {
     let mode = 'none';
     const setMode = (m) => {
       mode = m;
+      closeViewer();
       wrap.classList.toggle('is-folded', m !== 'none');
       wrap.classList.toggle('fold-alt', m === 'year' || m === 'project');
       if (m === 'year' || m === 'project') buildAlt(m);
       for (const [k, b] of Object.entries(modeBtns)) b.setAttribute('aria-pressed', String(k === m));
       window.dispatchEvent(new Event('scroll'));
     };
+    // In a fold, one click enlarges a thumbnail in a viewer over the page;
+    // a double click on the enlarged picture goes to that work in the full gallery.
+    const viewer = el('div', 'fold-viewer');
+    viewer.hidden = true;
+    const vImg = el('img');
+    const vCap = el('p', 'fold-viewer-cap');
+    viewer.append(vImg, vCap);
+    let vArt = null;
+    const closeViewer = () => { viewer.hidden = true; vImg.removeAttribute('src'); vArt = null; };
+    const openViewer = (art) => {
+      const src = art.querySelector('.work-image img');
+      if (!src) return;
+      vArt = art;
+      vImg.src = src.src; vImg.alt = src.alt;
+      vCap.textContent = (src.alt || 'Untitled') + ' — double-click to open';
+      viewer.hidden = false;
+    };
+    viewer.addEventListener('click', (e) => { if (e.target !== vImg) closeViewer(); });
+    vImg.addEventListener('dblclick', () => { const a = vArt; closeViewer(); if (a) openAt(a); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !viewer.hidden) closeViewer(); });
+    wrap.append(viewer);
     const openAt = (art) => {
       setMode('none');
       const go = () => art.scrollIntoView({ block: 'start' });
@@ -486,7 +513,7 @@ const render = {
       const art = e.target.closest('.work');
       if (!art) return;
       e.preventDefault(); e.stopPropagation();
-      openAt(art);
+      openViewer(art);
     }, true);
     wrap.append(alt);
     wrap.append(main, rail);

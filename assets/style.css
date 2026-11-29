@@ -169,6 +169,14 @@ ul { padding: 0; list-style: none; }
 .fold-toggle[aria-pressed="true"] { text-decoration: none; cursor: default; }
 .fold-toggle[aria-pressed="true"]::before { content: "● "; font-size: 10px; vertical-align: 2px; }
 .fold-view { display: none; }
+.fold-viewer {
+  position: fixed; inset: 0; z-index: 20; background: var(--sheet);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 4vh 4vw; cursor: zoom-out;
+}
+.fold-viewer[hidden] { display: none; }
+.fold-viewer img { max-width: 100%; max-height: 86vh; object-fit: contain; cursor: pointer; }
+.fold-viewer-cap { font-size: 14px; margin: 0; }
 .gallery.fold-alt .fold-view { display: block; }
 .gallery.fold-alt .gallery-main, .gallery.fold-alt .rail { display: none; }
 .gallery.is-folded .g-section { display: flex; flex-wrap: wrap; gap: 8px; }
