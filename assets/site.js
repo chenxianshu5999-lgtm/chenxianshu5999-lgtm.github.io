@@ -177,7 +177,16 @@ function workCard(w) {
     // through the gallery does not drift while pictures above it come in.
     if (w.ratio > 0) { img.classList.add('has-ratio'); img.style.setProperty('--r', w.ratio); }
     btn.append(img); fig.append(btn);
-    btn.addEventListener('click', () => {
+    // A single click waits a moment, so that a double click (which goes to a
+    // fold) does not enlarge and shrink the picture on its way.
+    let wait = 0;
+    btn.addEventListener('click', (e) => {
+      clearTimeout(wait);
+      if (e.detail >= 2) return;
+      if (e.detail === 1) { wait = setTimeout(toggle, 220); return; }
+      toggle();
+    });
+    const toggle = () => {
       const open = !fig.classList.contains('is-open');
       // Only one picture is enlarged at a time across the site.
       if (open) for (const o of document.querySelectorAll('.work-image.is-open')) {
@@ -186,7 +195,7 @@ function workCard(w) {
       }
       fig.classList.toggle('is-open', open);
       btn.setAttribute('aria-pressed', String(open));
-    });
+    };
   }
   const side = el('div', 'work-side');
   const title = el('h3', 'work-title', w.title || 'Untitled');
@@ -610,7 +619,13 @@ const render = {
     // at the work last opened from it.
     let lastFold = null;
     main.addEventListener('dblclick', (e) => {
-      if (mode !== 'none' || !lastFold || !e.target.closest('.work-image')) return;
+      if (mode !== 'none' || !e.target.closest('.work-image')) return;
+      // Whatever a slow double click may have enlarged goes back to small.
+      for (const o of main.querySelectorAll('.work-image.is-open')) {
+        o.classList.remove('is-open');
+        o.querySelector('button')?.setAttribute('aria-pressed', 'false');
+      }
+      if (!lastFold) return;
       e.preventDefault();
       const { mode: m, art } = lastFold;
       setMode(m);
