@@ -321,7 +321,7 @@ const render = {
     const gh = head('Gallery', data.gallery.intro);
     // Ways to fold the gallery into thumbnails, and back.
     const folds = el('p', 'fold-modes');
-    const modes = [['year', 'Fold with year'], ['project', 'Fold by project'], ['category', 'Fold with category'], ['none', 'Unfold']];
+    const modes = [['year', 'Fold by year'], ['project', 'Fold by project'], ['category', 'Fold by category'], ['none', 'Unfold']];
     const modeBtns = {};
     modes.forEach(([m, label], i) => {
       if (i) folds.append(el('span', 'fold-sep', ' – '));
@@ -395,7 +395,7 @@ const render = {
     const endScrub = () => { scrub = null; setTimeout(() => delete rail.dataset.scrubbed, 0); };
     rail.addEventListener('pointerup', endScrub);
     rail.addEventListener('pointercancel', endScrub);
-    // Fold with category folds the sections in place. Fold with year and Fold by
+    // Fold by category folds the sections in place. Fold by year and Fold by
     // project lay the same works out again, grouped another way. In every fold a
     // thumbnail opens the normal view at that work.
     const alt = el('div', 'fold-view');
