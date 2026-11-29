@@ -169,12 +169,14 @@ ul { padding: 0; list-style: none; }
 .fold-toggle[aria-pressed="true"] { text-decoration: none; cursor: default; }
 .fold-toggle[aria-pressed="true"]::before { content: "● "; font-size: 10px; vertical-align: 2px; }
 .fold-view { display: none; }
-.gallery.is-folded .work { transition: flex-basis 0.25s ease, max-width 0.25s ease; }
-.gallery.is-folded .work.is-big { flex: 0 0 100%; max-width: 100%; }
-.gallery.is-folded .work.is-big .work-image img,
-.gallery.is-folded .work.is-big .work-image img.has-ratio {
-  width: min(100%, calc(80vh * var(--r))); transition: width 0.25s ease;
+.gallery.is-folded .work { transition: flex-basis 0.25s ease, max-width 0.25s ease, width 0.25s ease; }
+/* Enlarged: about two and a half times a thumbnail, at most half the screen high,
+   so it stays among the others instead of taking the whole row. */
+.gallery.is-folded .work.is-big {
+  flex: 0 0 auto; width: min(100%, calc(var(--r) * min(340px, 50vh))); max-width: 100%;
 }
+.gallery.is-folded .work-image button:focus { outline: none; }
+.gallery.is-folded .work-image button:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .gallery.is-folded .work, .gallery.is-folded .work-image img { transition: none; } }
 .gallery.fold-alt .fold-view { display: block; }
 .gallery.fold-alt .gallery-main, .gallery.fold-alt .rail { display: none; }
