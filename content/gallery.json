@@ -88,6 +88,31 @@
       "project": "旧莫比斯"
     },
     {
+      "image": "/images/uploads/museum-251.jpg",
+      "title": "",
+      "year": "2019",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 1.0708,
+      "source": "IMG_1157.JPG",
+      "inner": true,
+      "project": ""
+    },
+    {
+      "image": "/images/uploads/museum-277.jpg",
+      "title": "",
+      "year": "2019",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 0.6987,
+      "source": "IMG_1243.JPG",
+      "project": "旧莫比斯"
+    },
+    {
       "image": "/images/uploads/museum-108.jpg",
       "title": "一个人的救世主",
       "year": "2020",
@@ -617,6 +642,19 @@
       "project": "旧莫比斯"
     },
     {
+      "image": "/images/uploads/museum-250.jpg",
+      "title": "",
+      "year": "2022",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 1.3333,
+      "source": "IMG_1156.PNG",
+      "inner": true,
+      "project": ""
+    },
+    {
       "image": "/images/uploads/museum-081.jpg",
       "title": "森林的产声",
       "year": "2023",
@@ -881,6 +919,18 @@
       "category": "Draft",
       "ratio": 0.907,
       "source": "IMG_1202.JPG",
+      "project": ""
+    },
+    {
+      "image": "/images/uploads/museum-260.jpg",
+      "title": "",
+      "year": "2023",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 2.0156,
+      "source": "IMG_1200.JPG",
       "project": ""
     },
     {
@@ -1554,6 +1604,55 @@
       "project": "拉法蒂尼语言支"
     },
     {
+      "image": "/images/uploads/museum-245.jpg",
+      "title": "",
+      "year": "2024",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 1.1278,
+      "source": "IMG_1128.JPG",
+      "project": ""
+    },
+    {
+      "image": "/images/uploads/museum-261.jpg",
+      "title": "",
+      "year": "2024",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 1.8672,
+      "source": "IMG_1201.JPG",
+      "project": ""
+    },
+    {
+      "image": "/images/uploads/museum-264.jpg",
+      "title": "",
+      "year": "2024",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 1.3343,
+      "source": "IMG_1213.JPG",
+      "inner": true,
+      "project": ""
+    },
+    {
+      "image": "/images/uploads/museum-265.jpg",
+      "title": "",
+      "year": "2024",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Draft",
+      "ratio": 0.9857,
+      "source": "IMG_1214.JPG",
+      "project": ""
+    },
+    {
       "image": "/images/uploads/museum-126.jpg",
       "title": "名残り",
       "year": "2025",
@@ -1992,6 +2091,56 @@
       "project": ""
     },
     {
+      "image": "/images/uploads/museum-221.jpg",
+      "title": "",
+      "year": "2025",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Training",
+      "ratio": 0.7494,
+      "source": "IMG_1091.JPG",
+      "project": "仪器的人们",
+      "inner": true
+    },
+    {
+      "image": "/images/uploads/museum-281.jpg",
+      "title": "",
+      "year": "2025",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 0.7352,
+      "source": "IMG_0503.jpg",
+      "project": "α"
+    },
+    {
+      "image": "/images/uploads/museum-282.jpg",
+      "title": "",
+      "year": "2025",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 2.8846,
+      "source": "IMG_1019.JPG",
+      "project": "α"
+    },
+    {
+      "image": "/images/uploads/museum-286.jpg",
+      "title": "",
+      "year": "2025",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 1.7875,
+      "source": "IMG_1123.JPG",
+      "project": "α",
+      "note": "压制脑内疯狂而随机的数的想法"
+    },
+    {
       "image": "/images/uploads/museum-173.jpg",
       "title": "习作",
       "year": "2026",
@@ -2012,6 +2161,42 @@
       "category": "Illustration",
       "ratio": 0.8674,
       "source": "IMG_1115.JPG",
+      "project": "天上蠕虫馆"
+    },
+    {
+      "image": "/images/uploads/museum-283.jpg",
+      "title": "",
+      "year": "2026",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 0.8728,
+      "source": "IMG_1033.JPG",
+      "project": "天上蠕虫馆"
+    },
+    {
+      "image": "/images/uploads/museum-284.jpg",
+      "title": "",
+      "year": "2026",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 1.7225,
+      "source": "IMG_1034.JPG",
+      "project": "天上蠕虫馆"
+    },
+    {
+      "image": "/images/uploads/museum-285.jpg",
+      "title": "",
+      "year": "2026",
+      "medium": "",
+      "size": "",
+      "description": "",
+      "category": "Illustration",
+      "ratio": 0.7556,
+      "source": "IMG_1035.JPG",
       "project": "天上蠕虫馆"
     },
     {
@@ -2083,103 +2268,6 @@
       "ratio": 1.6212,
       "source": "IMG_1072.JPG",
       "project": "旧莫比斯"
-    },
-    {
-      "image": "/images/uploads/museum-221.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Training",
-      "ratio": 0.7494,
-      "source": "IMG_1091.JPG",
-      "project": "",
-      "inner": true
-    },
-    {
-      "image": "/images/uploads/museum-245.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 1.1278,
-      "source": "IMG_1128.JPG"
-    },
-    {
-      "image": "/images/uploads/museum-250.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 1.3333,
-      "source": "IMG_1156.PNG",
-      "inner": true,
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-251.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 1.0708,
-      "source": "IMG_1157.JPG",
-      "inner": true,
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-260.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 2.0156,
-      "source": "IMG_1200.JPG"
-    },
-    {
-      "image": "/images/uploads/museum-261.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 1.8672,
-      "source": "IMG_1201.JPG"
-    },
-    {
-      "image": "/images/uploads/museum-264.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 1.3343,
-      "source": "IMG_1213.JPG",
-      "inner": true,
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-265.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Draft",
-      "ratio": 0.9857,
-      "source": "IMG_1214.JPG",
-      "project": ""
     },
     {
       "image": "/images/uploads/museum-266.jpg",
@@ -2263,18 +2351,6 @@
       "source": "IMG_1231.JPG"
     },
     {
-      "image": "/images/uploads/museum-277.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 0.6987,
-      "source": "IMG_1243.JPG",
-      "project": "旧莫比斯"
-    },
-    {
       "image": "/images/uploads/museum-278.jpg",
       "title": "",
       "year": "",
@@ -2310,78 +2386,6 @@
       "ratio": 0.7276,
       "source": "IMG_1246.JPG",
       "project": "旧莫比斯"
-    },
-    {
-      "image": "/images/uploads/museum-281.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 0.7352,
-      "source": "IMG_0503.jpg",
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-282.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 2.8846,
-      "source": "IMG_1019.JPG",
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-283.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 0.8728,
-      "source": "IMG_1033.JPG",
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-284.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 1.7225,
-      "source": "IMG_1034.JPG",
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-285.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 0.7556,
-      "source": "IMG_1035.JPG",
-      "project": ""
-    },
-    {
-      "image": "/images/uploads/museum-286.jpg",
-      "title": "",
-      "year": "",
-      "medium": "",
-      "size": "",
-      "description": "",
-      "category": "Illustration",
-      "ratio": 1.7875,
-      "source": "IMG_1123.JPG",
-      "project": ""
     }
   ]
 }
