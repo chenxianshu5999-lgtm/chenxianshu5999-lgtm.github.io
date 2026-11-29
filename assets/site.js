@@ -117,7 +117,9 @@ function packSection(sec, animate) {
     while (q0.length) y += fillRow(q0, 0, W, y, false) + g;
     const R = r(big);
     const rest = pending.concat(queue.slice(bi + 1));
-    const leftSide = pending.length <= 1;
+    // The enlarged picture opens on the side of the row where it was tapped.
+    const bl = parseFloat(big.style.left), bwid = parseFloat(big.style.width);
+    const leftSide = Number.isFinite(bl) && Number.isFinite(bwid) ? bl + bwid / 2 < W / 2 : pending.length <= 1;
     let B = k * h + (k - 1) * g;
     // On a phone, an upright picture grows to about three quarters of the width,
     // with the others stacked in the narrow column beside it.
@@ -608,18 +610,41 @@ const render = {
     // aside; another click shrinks it. A double click opens that work in the
     // full gallery. Only one thumbnail is enlarged at a time.
     let clickWait = 0;
+    let busyUntil = 0;
     const toggleBig = (t) => {
       const big = !t.classList.contains('is-big');
       const prev = [...wrap.querySelectorAll('.work.is-big')];
       for (const o of prev) o.classList.remove('is-big');
       if (big) t.classList.add('is-big');
-      const secs = new Set([t.closest('.g-section'), ...prev.map((o) => o.closest('.g-section'))]);
-      for (const sec of secs) if (sec) packSection(sec, true);
-      if (big) setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 480);
+      const sec = t.closest('.g-section');
+      const before = t.getBoundingClientRect().top;
+      const secs = new Set([sec, ...prev.map((o) => o.closest('.g-section'))]);
+      for (const s2 of secs) if (s2) packSection(s2, true);
+      busyUntil = Date.now() + 450;
+      // Keep the tapped picture where the finger is: scroll only as far as its
+      // new place needs, so the page does not jump under the next tap.
+      if (sec) {
+        const top = sec.getBoundingClientRect().top + parseFloat(t.style.top);
+        const hgt = parseFloat(t.style.height);
+        let dy = top - before;
+        const vh = window.innerHeight;
+        if (before + hgt > vh - 12) dy += before + hgt - (vh - 12);
+        if (before + dy < 12) dy = top - 12;
+        if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'smooth' });
+      }
     };
+    // A double tap counts only when both taps land on the same picture;
+    // two quick taps on different pictures are two single taps.
+    let lastTap = { w: null, at: 0 };
     const foldClick = (t, art, e) => {
+      const now = Date.now();
+      // While the pictures are still sliding, what is under the finger keeps
+      // changing, so a tap then is ignored rather than guessed at.
+      if (now < busyUntil) return;
+      const dbl = lastTap.w === t && now - lastTap.at < 350;
+      lastTap = dbl ? { w: null, at: 0 } : { w: t, at: now };
       clearTimeout(clickWait);
-      if (e.detail >= 2) {
+      if (dbl) {
         for (const o of wrap.querySelectorAll('.work.is-big')) o.classList.remove('is-big');
         lastFold = { mode, art };
         openAt(art);
