@@ -527,6 +527,7 @@ const render = {
     // project lay the same works out again, grouped another way. In every fold a
     // thumbnail opens the normal view at that work.
     const alt = el('div', 'fold-view');
+    const thumbOf = new Map(); // full-gallery work -> its thumbnail in a year/project fold
     const thumb = (c) => {
       const a = el('article', 'work');
       a.style.setProperty('--r', c.w.ratio > 0 ? c.w.ratio : 1);
@@ -536,10 +537,12 @@ const render = {
       const img = el('img'); img.src = asset(c.w.image); img.alt = c.w.title || ''; img.loading = 'lazy';
       b.append(img); f.append(b); a.append(f);
       a.addEventListener('click', (e) => foldClick(a, c.art, e));
+      thumbOf.set(c.art, a);
       return a;
     };
     const buildAlt = (key) => {
       alt.textContent = '';
+      thumbOf.clear();
       const map = new Map();
       for (const c of cards) {
         const k = (c.w[key] || '').trim();
@@ -594,9 +597,26 @@ const render = {
     };
     const foldClick = (t, art, e) => {
       clearTimeout(clickWait);
-      if (e.detail >= 2) { for (const o of wrap.querySelectorAll('.work.is-big')) o.classList.remove('is-big'); openAt(art); return; }
+      if (e.detail >= 2) {
+        for (const o of wrap.querySelectorAll('.work.is-big')) o.classList.remove('is-big');
+        lastFold = { mode, art };
+        openAt(art);
+        return;
+      }
       clickWait = setTimeout(() => toggleBig(t), 220);
     };
+    // Two ways: a double click in a fold opens the full gallery at that work;
+    // a double click on a picture in the full gallery goes back to that fold,
+    // at the work last opened from it.
+    let lastFold = null;
+    main.addEventListener('dblclick', (e) => {
+      if (mode !== 'none' || !lastFold || !e.target.closest('.work-image')) return;
+      e.preventDefault();
+      const { mode: m, art } = lastFold;
+      setMode(m);
+      const target = m === 'category' ? art : thumbOf.get(art);
+      if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'center' }));
+    });
     const openAt = (art) => {
       setMode('none');
       const go = () => art.scrollIntoView({ block: 'start' });
