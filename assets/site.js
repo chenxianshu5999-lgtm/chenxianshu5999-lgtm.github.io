@@ -119,29 +119,42 @@ function packSection(sec, animate) {
     const rest = pending.concat(queue.slice(bi + 1));
     const leftSide = pending.length <= 1;
     let B = k * h + (k - 1) * g;
-    if (R * B > W * 0.72) B = (W * 0.72) / R;
-    let plan = null;
-    for (let iter = 0; iter < 6; iter++) {
-      const bw = R * B, side = W - bw - g;
-      if (side < h * 0.9) { plan = null; break; }
-      const q = rest.slice(); const save = new Map(pos);
-      let yy = y, total = 0, n = 0;
-      const x0 = leftSide ? bw + g : 0;
-      while (q.length && total < B - h * 0.5) { const rh = fillRow(q, x0, side, yy, false); total += rh + g; yy += rh + g; n++; }
-      total -= g;
-      plan = { bw, x0, q, total };
-      if (Math.abs(total - B) < 2 || !q.length) { B = q.length ? total : Math.max(total, B); break; }
-      for (const k2 of [...pos.keys()]) if (!save.has(k2)) pos.delete(k2);
-      B = (B + total) / 2;
+    // On a phone, an upright picture grows to about three quarters of the width,
+    // with the others stacked in the narrow column beside it.
+    const Bmax = (W * 0.74) / R;
+    if (narrow && R < 1) B = Bmax;
+    B = Math.min(B, Bmax);
+    // Try a band height; return the plan (positions, leftover queue, column height) or null.
+    const tryBand = (BB) => {
+      const bw = R * BB, side = W - bw - g;
+      if (side < h * 0.9) return null;
+      const saved = new Map(pos);
+      const q = rest.slice();
+      let yy = y, total = 0;
+      const sx = leftSide ? bw + g : 0;
+      while (q.length && total < BB - h * 0.5) { const rh = fillRow(q, sx, side, yy, false); total += rh + g; yy += rh + g; }
+      total = Math.max(0, total - g);
+      const placed = new Map([...pos].filter(([key]) => !saved.has(key)));
+      for (const key of placed.keys()) pos.delete(key);
+      return { bw, q, total, placed };
+    };
+    let plan = tryBand(B);
+    for (let iter = 0; plan && iter < 5; iter++) {
+      if (Math.abs(plan.total - B) < 2 || !plan.q.length) break;
+      const nb = Math.min(Bmax, (B + plan.total) / 2);
+      const next = tryBand(nb);
+      if (!next) break;
+      B = nb; plan = next;
     }
     if (plan) {
-      const bh = plan.total > 0 ? Math.max(plan.total, Math.min(B, plan.bw / R)) : plan.bw / R;
-      const bw = Math.min(R * bh, W - (plan.total > 0 ? h * 0.9 + g : 0));
-      pos.set(big, [leftSide ? 0 : W - bw, y, bw, bw / R]);
-      y += Math.max(bw / R, plan.total) + g;
+      for (const [key, v] of plan.placed) pos.set(key, v);
+      // The big picture keeps its proportions; the column beside it sets the band height.
+      const bh = plan.bw / R;
+      pos.set(big, [leftSide ? 0 : W - plan.bw, y, plan.bw, bh]);
+      y += Math.max(bh, plan.total) + g;
       queue = plan.q;
     } else {
-      const bh = Math.min(W / R, k * h * 1.4); const bw = R * bh;
+      const bh = Math.min(W / R, Bmax); const bw = R * bh;
       pos.set(big, [(W - bw) / 2, y, bw, bh]);
       y += bh + g;
       queue = rest;
