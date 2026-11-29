@@ -519,7 +519,8 @@
       "category": "Draft",
       "ratio": 1.3343,
       "source": "IMG_1039.PNG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-191.jpg",
@@ -796,7 +797,8 @@
       "category": "Draft",
       "ratio": 1.8927,
       "source": "IMG_1108.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-248.jpg",
@@ -1463,7 +1465,8 @@
       "category": "Training",
       "ratio": 0.907,
       "source": "IMG_1118.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-240.jpg",
@@ -1718,7 +1721,8 @@
       "category": "Draft",
       "ratio": 0.75,
       "source": "IMG_1016.JPG",
-      "project": "仪器的人们"
+      "project": "仪器的人们",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-195.jpg",
@@ -1802,7 +1806,8 @@
       "category": "Training",
       "ratio": 0.6483,
       "source": "IMG_1093.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-223.jpg",
@@ -1814,7 +1819,8 @@
       "category": "Draft",
       "ratio": 0.9529,
       "source": "IMG_1094.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-224.jpg",
@@ -2075,7 +2081,8 @@
       "category": "Training",
       "ratio": 0.7494,
       "source": "IMG_1091.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-245.jpg",
@@ -2097,7 +2104,9 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.3333,
-      "source": "IMG_1156.PNG"
+      "source": "IMG_1156.PNG",
+      "inner": true,
+      "project": ""
     },
     {
       "image": "/images/uploads/museum-251.jpg",
@@ -2108,7 +2117,9 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.0708,
-      "source": "IMG_1157.JPG"
+      "source": "IMG_1157.JPG",
+      "inner": true,
+      "project": ""
     },
     {
       "image": "/images/uploads/museum-260.jpg",
@@ -2141,7 +2152,9 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.3343,
-      "source": "IMG_1213.JPG"
+      "source": "IMG_1213.JPG",
+      "inner": true,
+      "project": ""
     },
     {
       "image": "/images/uploads/museum-265.jpg",
@@ -2221,7 +2234,9 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.75,
-      "source": "IMG_1228.JPG"
+      "source": "IMG_1228.JPG",
+      "inner": true,
+      "project": ""
     },
     {
       "image": "/images/uploads/museum-274.jpg",
@@ -2255,7 +2270,9 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.5411,
-      "source": "IMG_1244.PNG"
+      "source": "IMG_1244.PNG",
+      "inner": true,
+      "project": ""
     },
     {
       "image": "/images/uploads/museum-279.jpg",

@@ -304,7 +304,7 @@ const render = {
       if (note) a.append(el('span', 'room-note', note));
       rooms.append(a);
     };
-    const works = shown(data.gallery.works), books = shown(data.books.items);
+    const works = shown(data.gallery.works).filter((w) => !w.inner), books = shown(data.books.items);
     row('gallery', 'Gallery', plural(works.length, 'work', 'works'), 'Paintings, prints and drawings.');
     row('books', 'Books', plural(books.length, 'title', 'titles'), 'Printed and digital books.');
     const goods = shown(data.shop.items);
@@ -315,9 +315,14 @@ const render = {
     return frag;
   },
 
-  gallery(data) {
+  // The gallery has two halls. The front hall (white) leaves out works marked
+  // inner; the inner hall (black) shows everything. Three quick taps on the
+  // title cross from one hall to the other.
+  'inner-gallery'(data) { return render.gallery(data, true); },
+
+  gallery(data, inner = false) {
     const frag = document.createDocumentFragment();
-    const works = shown(data.gallery.works);
+    const works = shown(data.gallery.works).filter((w) => inner || !w.inner);
     const gh = head('Gallery', data.gallery.intro);
     // Ways to fold the gallery into thumbnails, and back.
     const folds = el('p', 'fold-modes');
@@ -331,6 +336,14 @@ const render = {
       modeBtns[m] = b; folds.append(b);
     });
     gh.append(folds);
+    const gt = gh.querySelector('.view-title');
+    gt.classList.add('is-knock');
+    let gTaps = 0, gLast = 0;
+    gt.addEventListener('click', () => {
+      const now = Date.now();
+      gTaps = now - gLast < 600 ? gTaps + 1 : 1; gLast = now;
+      if (gTaps === 3) { gTaps = 0; location.hash = inner ? 'gallery' : 'inner-gallery'; }
+    });
     frag.append(gh);
     if (!works.length) {
       frag.append(el('p', 'empty', 'No works are filed here yet. Add one from the admin under Gallery.'));
@@ -1050,7 +1063,7 @@ let T1_STATE = null;
 // Once seen through, it stays 'finished' for the visit: going in again and
 // leaving early does not bring the taunt back.
 window.substanzT1 = (state) => { if (T1_STATE !== 'finished') T1_STATE = state; };
-const HIDDEN = { registry: 'Register', 'phantom-limb': 'Phantom Limb', t0: 'T0', t1: 'T1', telescope: 'Qiyesi Telescope' };
+const HIDDEN = { 'inner-gallery': 'Gallery', registry: 'Register', 'phantom-limb': 'Phantom Limb', t0: 'T0', t1: 'T1', telescope: 'Qiyesi Telescope' };
 // Hidden rooms that get a row in the left menu, shown only inside the black side.
 const HIDDEN_NAV = ['t0'];
 
@@ -1130,7 +1143,7 @@ function startPlayer(music) {
   document.getElementById('site-title').textContent = s.title || 'Substanz';
 
   const counts = {
-    gallery: shown(data.gallery.works).length,
+    gallery: shown(data.gallery.works).filter((w) => !w.inner).length,
     books: shown(data.books.items).length,
     shop: shown(data.shop.items).length,
     screening: shown(data.screening.films).length,
@@ -1170,7 +1183,7 @@ function startPlayer(music) {
     const current = reading ? 'books' : (render[id] ? id : 'overview');
     view.replaceChildren(reading ? readerView(data, reading) : render[current](data));
     for (const a of nav.children) {
-      if (a.dataset.view === current) a.setAttribute('aria-current', 'page');
+      if (a.dataset.view === (current === 'inner-gallery' ? 'gallery' : current)) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     const label = HIDDEN[current] || VIEWS.find((v) => v.id === current).label;
