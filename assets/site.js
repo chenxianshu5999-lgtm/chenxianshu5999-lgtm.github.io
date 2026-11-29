@@ -319,10 +319,18 @@ const render = {
     const frag = document.createDocumentFragment();
     const works = shown(data.gallery.works);
     const gh = head('Gallery', data.gallery.intro);
-    const fold = el('button', 'fold-toggle', 'Fold');
-    fold.type = 'button';
-    fold.setAttribute('aria-pressed', 'false');
-    gh.append(fold);
+    // Ways to fold the gallery into thumbnails, and back.
+    const folds = el('p', 'fold-modes');
+    const modes = [['year', 'Fold with year'], ['project', 'Fold by project'], ['category', 'Fold with category'], ['none', 'Unfold']];
+    const modeBtns = {};
+    modes.forEach(([m, label], i) => {
+      if (i) folds.append(el('span', 'fold-sep', ' – '));
+      const b = el('button', 'fold-toggle', label);
+      b.type = 'button'; b.dataset.mode = m;
+      b.setAttribute('aria-pressed', String(m === 'none'));
+      modeBtns[m] = b; folds.append(b);
+    });
+    gh.append(folds);
     frag.append(gh);
     if (!works.length) {
       frag.append(el('p', 'empty', 'No works are filed here yet. Add one from the admin under Gallery.'));
@@ -337,6 +345,7 @@ const render = {
     const filled = groups.filter((g) => g.works.length);
 
     const wrap = el('div', 'gallery');
+    const cards = [];
     const main = el('div', 'gallery-main');
     const rail = el('nav', 'rail');
     rail.setAttribute('aria-label', 'Categories');
@@ -347,7 +356,7 @@ const render = {
       const h = el('h2', 'g-head');
       h.append(el('span', '', g.label), el('span', 'g-count', String(g.works.length)));
       sec.append(h);
-      for (const w of g.works) sec.append(workCard(w));
+      for (const w of g.works) { const a = workCard(w); cards.push({ w, art: a }); sec.append(a); }
       main.append(sec);
 
       const b = el('button', 'rail-item');
@@ -386,24 +395,74 @@ const render = {
     const endScrub = () => { scrub = null; setTimeout(() => delete rail.dataset.scrubbed, 0); };
     rail.addEventListener('pointerup', endScrub);
     rail.addEventListener('pointercancel', endScrub);
-    // Fold: every work becomes a thumbnail, row after row, category by category.
-    // A thumbnail opens the normal view again at that work.
-    const setFold = (on) => {
-      wrap.classList.toggle('is-folded', on);
-      fold.textContent = on ? 'Unfold' : 'Fold';
-      fold.setAttribute('aria-pressed', String(on));
+    // Fold with category folds the sections in place. Fold with year and Fold by
+    // project lay the same works out again, grouped another way. In every fold a
+    // thumbnail opens the normal view at that work.
+    const alt = el('div', 'fold-view');
+    const thumb = (c) => {
+      const a = el('article', 'work');
+      a.style.setProperty('--r', c.w.ratio > 0 ? c.w.ratio : 1);
+      const f = el('div', 'work-image');
+      const b = el('button'); b.type = 'button';
+      b.setAttribute('aria-label', `Open ${c.w.title || 'work'}`);
+      const img = el('img'); img.src = asset(c.w.image); img.alt = c.w.title || ''; img.loading = 'lazy';
+      b.append(img); f.append(b); a.append(f);
+      a.addEventListener('click', () => openAt(c.art));
+      return a;
+    };
+    const buildAlt = (key) => {
+      alt.textContent = '';
+      const map = new Map();
+      for (const c of cards) {
+        const k = (c.w[key] || '').trim();
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(c);
+      }
+      const yearOf = (list) => list.map((c) => c.w.year).filter(Boolean).sort()[0] || '9999';
+      const keys = [...map.keys()].sort((a, b) => {
+        if (!a) return 1; if (!b) return -1;
+        return key === 'year' ? a.localeCompare(b) : (yearOf(map.get(a)).localeCompare(yearOf(map.get(b))) || a.localeCompare(b));
+      });
+      for (const k of keys) {
+        const list = map.get(k);
+        if (key === 'year') list.sort((a, b) => order.indexOf(a.w.category) - order.indexOf(b.w.category));
+        else list.sort((a, b) => (a.w.year || '9999').localeCompare(b.w.year || '9999'));
+        const sec = el('section', 'g-section');
+        const h = el('h2', 'g-head');
+        h.append(el('span', '', k || (key === 'year' ? 'Undated' : 'No project')), el('span', 'g-count', String(list.length)));
+        sec.append(h);
+        for (const c of list) sec.append(thumb(c));
+        alt.append(sec);
+      }
+    };
+    let mode = 'none';
+    const setMode = (m) => {
+      mode = m;
+      wrap.classList.toggle('is-folded', m !== 'none');
+      wrap.classList.toggle('fold-alt', m === 'year' || m === 'project');
+      if (m === 'year' || m === 'project') buildAlt(m);
+      for (const [k, b] of Object.entries(modeBtns)) b.setAttribute('aria-pressed', String(k === m));
       window.dispatchEvent(new Event('scroll'));
     };
-    fold.addEventListener('click', () => setFold(!wrap.classList.contains('is-folded')));
+    const openAt = (art) => {
+      setMode('none');
+      const go = () => art.scrollIntoView({ block: 'start' });
+      go(); requestAnimationFrame(go); setTimeout(go, 350);
+    };
+    folds.addEventListener('click', (e) => {
+      const b = e.target.closest('.fold-toggle');
+      if (!b || b.dataset.mode === mode) return;
+      setMode(b.dataset.mode);
+      if (mode !== 'none') gh.scrollIntoView({ block: 'start' });
+    });
     main.addEventListener('click', (e) => {
-      if (!wrap.classList.contains('is-folded')) return;
+      if (mode !== 'category') return;
       const art = e.target.closest('.work');
       if (!art) return;
       e.preventDefault(); e.stopPropagation();
-      setFold(false);
-      const go = () => art.scrollIntoView({ block: 'start' });
-      go(); requestAnimationFrame(go); setTimeout(go, 350);
+      openAt(art);
     }, true);
+    wrap.append(alt);
     wrap.append(main, rail);
     frag.append(wrap);
     return frag;
