@@ -48,7 +48,7 @@ function fields(pairs) {
   return dl.children.length ? dl : null;
 }
 
-const CATEGORIES = ['Oil', 'Illustration', 'Sketch', 'Draft', 'Concept'];
+const CATEGORIES = ['Oil', 'Illustration', 'Training', 'Draft', 'Concept'];
 
 // One work: image (small; a click enlarges it, a second click makes it small again),
 // then title, details and note underneath.
