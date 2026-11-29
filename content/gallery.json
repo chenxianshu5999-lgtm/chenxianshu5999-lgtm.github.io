@@ -59,7 +59,8 @@
       "category": "Draft",
       "ratio": 0.75,
       "source": "IMG_0650.JPG",
-      "project": "仪器的人们"
+      "project": "仪器的人们",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-177.jpg",
@@ -71,7 +72,8 @@
       "category": "Draft",
       "ratio": 0.75,
       "source": "IMG_0654.JPG",
-      "project": "仪器的人们"
+      "project": "仪器的人们",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-181.jpg",
@@ -188,7 +190,8 @@
       "category": "Draft",
       "ratio": 0.5461,
       "source": "IMG_1067.JPG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-203.jpg",
@@ -224,7 +227,8 @@
       "category": "Draft",
       "ratio": 1.5094,
       "source": "IMG_1070.JPG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-208.jpg",
@@ -236,7 +240,8 @@
       "category": "Draft",
       "ratio": 0.832,
       "source": "IMG_1074.JPG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-209.jpg",
@@ -248,7 +253,8 @@
       "category": "Draft",
       "ratio": 0.7494,
       "source": "IMG_1075.JPG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-210.jpg",
@@ -272,7 +278,8 @@
       "category": "Draft",
       "ratio": 0.75,
       "source": "IMG_1077.JPG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-212.jpg",
@@ -284,7 +291,8 @@
       "category": "Draft",
       "ratio": 1.1243,
       "source": "IMG_1078.PNG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-087.jpg",
@@ -317,7 +325,8 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.3333,
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-185.jpg",
@@ -329,7 +338,8 @@
       "category": "Draft",
       "ratio": 1.3413,
       "source": "IMG_0991.PNG",
-      "project": "旧莫比斯"
+      "project": "旧莫比斯",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-186.jpg",
