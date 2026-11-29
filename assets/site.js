@@ -50,6 +50,19 @@ function fields(pairs) {
 
 const CATEGORIES = ['Oil', 'Illustration', 'Training', 'Draft', 'Concept'];
 
+// English names for the projects, shown when the gallery is folded by project.
+// The table keeps the Chinese names; only the label shown here changes.
+const PROJECT_EN = {
+  '旧莫比斯': 'MOBIS I',
+  '新莫比斯': 'MOBIS II',
+  '拉法蒂尼语言支': 'Rafatis-Rafatini Language Branch',
+  '天上蠕虫馆': 'Skyborne Vermarium',
+  '幻肢': 'Phantom Limb',
+  '湮灭学概论': 'An Introduction to Annihilation Studies',
+  '仪器的人们': 'People of Instruments',
+  '月亮': 'The Moon',
+};
+
 // One work: image (small; a click enlarges it, a second click makes it small again),
 // then title, details and note underneath.
 function workCard(w) {
@@ -442,7 +455,7 @@ const render = {
         else list.sort((a, b) => (a.w.year || '9999').localeCompare(b.w.year || '9999'));
         const sec = el('section', 'g-section');
         const h = el('h2', 'g-head');
-        h.append(el('span', '', k || (key === 'year' ? 'Undated' : 'No project')), el('span', 'g-count', String(list.length)));
+        h.append(el('span', '', k ? (key === 'project' ? (PROJECT_EN[k] || k) : k) : (key === 'year' ? 'Undated' : 'No project')), el('span', 'g-count', String(list.length)));
         sec.append(h);
         for (const c of list) sec.append(thumb(c));
         alt.append(sec);
