@@ -846,7 +846,8 @@
       "category": "Training",
       "ratio": 1.2667,
       "source": "IMG_1162.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-256.jpg",
@@ -1478,7 +1479,8 @@
       "category": "Training",
       "ratio": 1.6046,
       "source": "IMG_1119.JPG",
-      "project": ""
+      "project": "",
+      "inner": true
     },
     {
       "image": "/images/uploads/museum-246.jpg",
