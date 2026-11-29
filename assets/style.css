@@ -160,6 +160,30 @@ ul { padding: 0; list-style: none; }
   html.has-rail::-webkit-scrollbar { display: none; }
 }
 
+/* Fold: thumbnails in justified rows, each category starting a new block. */
+.fold-toggle {
+  margin-top: 14px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px;
+  color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.gallery.is-folded .g-section { display: flex; flex-wrap: wrap; gap: 8px; }
+.gallery.is-folded .g-section::after { content: ""; flex: 999 1 0; }
+.gallery.is-folded .g-section + .g-section { margin-top: 64px; }
+.gallery.is-folded .g-head { flex: 0 0 100%; margin-bottom: 20px; }
+.gallery.is-folded .work { flex: var(--r) 1 calc(var(--r) * 132px); max-width: calc(var(--r) * 264px); margin: 0; }
+.gallery.is-folded .work + .work { margin-top: 0; }
+.gallery.is-folded .work-side { display: none; }
+.gallery.is-folded .work-image button { cursor: pointer; }
+.gallery.is-folded .work-image img,
+.gallery.is-folded .work-image img.has-ratio,
+.gallery.is-folded .work-image.is-open img,
+.gallery.is-folded .work-image.is-open img.has-ratio {
+  width: 100%; max-width: none; max-height: none; height: auto; aspect-ratio: var(--r); transition: none;
+}
+@media (max-width: 820px) {
+  .gallery.is-folded .work { flex-basis: calc(var(--r) * 84px); max-width: calc(var(--r) * 168px); }
+  .gallery.is-folded .g-section { gap: 6px; }
+}
+
 /* image, details, note. No frames. */
 .work { max-width: 860px; }
 .work-side { margin-top: 20px; max-width: 66ch; }

@@ -54,6 +54,7 @@ const CATEGORIES = ['Oil', 'Illustration', 'Training', 'Draft', 'Concept'];
 // then title, details and note underneath.
 function workCard(w) {
   const art = el('article', 'work');
+  art.style.setProperty('--r', w.ratio > 0 ? w.ratio : 1);
   const fig = el('div', 'work-image');
   if (w.image) {
     const btn = el('button');
@@ -317,7 +318,12 @@ const render = {
   gallery(data) {
     const frag = document.createDocumentFragment();
     const works = shown(data.gallery.works);
-    frag.append(head('Gallery', data.gallery.intro));
+    const gh = head('Gallery', data.gallery.intro);
+    const fold = el('button', 'fold-toggle', 'Fold');
+    fold.type = 'button';
+    fold.setAttribute('aria-pressed', 'false');
+    gh.append(fold);
+    frag.append(gh);
     if (!works.length) {
       frag.append(el('p', 'empty', 'No works are filed here yet. Add one from the admin under Gallery.'));
       return frag;
@@ -380,6 +386,24 @@ const render = {
     const endScrub = () => { scrub = null; setTimeout(() => delete rail.dataset.scrubbed, 0); };
     rail.addEventListener('pointerup', endScrub);
     rail.addEventListener('pointercancel', endScrub);
+    // Fold: every work becomes a thumbnail, row after row, category by category.
+    // A thumbnail opens the normal view again at that work.
+    const setFold = (on) => {
+      wrap.classList.toggle('is-folded', on);
+      fold.textContent = on ? 'Unfold' : 'Fold';
+      fold.setAttribute('aria-pressed', String(on));
+      window.dispatchEvent(new Event('scroll'));
+    };
+    fold.addEventListener('click', () => setFold(!wrap.classList.contains('is-folded')));
+    main.addEventListener('click', (e) => {
+      if (!wrap.classList.contains('is-folded')) return;
+      const art = e.target.closest('.work');
+      if (!art) return;
+      e.preventDefault(); e.stopPropagation();
+      setFold(false);
+      const go = () => art.scrollIntoView({ block: 'start' });
+      go(); requestAnimationFrame(go); setTimeout(go, 350);
+    }, true);
     wrap.append(main, rail);
     frag.append(wrap);
     return frag;
