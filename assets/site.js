@@ -63,6 +63,103 @@ const PROJECT_EN = {
   '月亮': 'The Moon',
 };
 
+// Folded gallery layout. Thumbnails sit in justified rows, uncropped. An
+// enlarged one becomes a block several rows tall, and the neighbouring
+// thumbnails are packed into the rows beside it, so no white gap opens.
+function packSection(sec, animate) {
+  const items = [...sec.querySelectorAll(':scope > .work')];
+  if (!items.length) return;
+  const head = sec.querySelector(':scope > .g-head');
+  const W = sec.clientWidth;
+  const narrow = W < 640;
+  const g = narrow ? 6 : 8, h = narrow ? 84 : 132, k = narrow ? 2 : 3;
+  const r = (el) => parseFloat(el.style.getPropertyValue('--r')) || 1;
+  const top0 = head ? head.offsetTop + head.offsetHeight + (narrow ? 14 : 20) : 0;
+  const pos = new Map();
+  let y = top0;
+  // Fill one row of width `width` at x0 from the queue; return its height.
+  const fillRow = (queue, x0, width, yy, last) => {
+    const row = [];
+    let sum = 0;
+    while (queue.length) {
+      const it = queue[0];
+      if (row.length && (sum + r(it)) * h + row.length * g > width) {
+        // Take one more only if that brings the row closer to the usual height.
+        const without = (width - (row.length - 1) * g) / sum;
+        const withIt = (width - row.length * g) / (sum + r(it));
+        if (Math.abs(withIt - h) >= Math.abs(without - h)) break;
+      }
+      row.push(queue.shift()); sum += r(it);
+    }
+    if (!row.length) return 0;
+    let rh = (width - (row.length - 1) * g) / sum;
+    if (last && !queue.length && rh > h * 1.15) rh = h;
+    let x = x0;
+    for (const it of row) { const w = r(it) * rh; pos.set(it, [x, yy, w, rh]); x += w + g; }
+    return rh;
+  };
+  const big = items.find((el) => el.classList.contains('is-big'));
+  let queue = items.slice();
+  if (big) {
+    // Rows before the band: everything up to the row the big one sits in.
+    const bi = queue.indexOf(big);
+    const before = queue.slice(0, bi);
+    // find how many of `before` make complete rows; the rest join the band
+    const tmp = before.slice(); let rows = [];
+    while (tmp.length) {
+      const row = []; let sum = 0;
+      while (tmp.length && !(row.length && (sum + r(tmp[0])) * h + row.length * g > W)) { sum += r(tmp[0]); row.push(tmp.shift()); }
+      rows.push(row);
+    }
+    const pending = rows.length ? rows.pop() : [];
+    const done = rows.flat();
+    const q0 = done.slice();
+    while (q0.length) y += fillRow(q0, 0, W, y, false) + g;
+    const R = r(big);
+    const rest = pending.concat(queue.slice(bi + 1));
+    const leftSide = pending.length <= 1;
+    let B = k * h + (k - 1) * g;
+    if (R * B > W * 0.72) B = (W * 0.72) / R;
+    let plan = null;
+    for (let iter = 0; iter < 6; iter++) {
+      const bw = R * B, side = W - bw - g;
+      if (side < h * 0.9) { plan = null; break; }
+      const q = rest.slice(); const save = new Map(pos);
+      let yy = y, total = 0, n = 0;
+      const x0 = leftSide ? bw + g : 0;
+      while (q.length && total < B - h * 0.5) { const rh = fillRow(q, x0, side, yy, false); total += rh + g; yy += rh + g; n++; }
+      total -= g;
+      plan = { bw, x0, q, total };
+      if (Math.abs(total - B) < 2 || !q.length) { B = q.length ? total : Math.max(total, B); break; }
+      for (const k2 of [...pos.keys()]) if (!save.has(k2)) pos.delete(k2);
+      B = (B + total) / 2;
+    }
+    if (plan) {
+      const bh = plan.total > 0 ? Math.max(plan.total, Math.min(B, plan.bw / R)) : plan.bw / R;
+      const bw = Math.min(R * bh, W - (plan.total > 0 ? h * 0.9 + g : 0));
+      pos.set(big, [leftSide ? 0 : W - bw, y, bw, bw / R]);
+      y += Math.max(bw / R, plan.total) + g;
+      queue = plan.q;
+    } else {
+      const bh = Math.min(W / R, k * h * 1.4); const bw = R * bh;
+      pos.set(big, [(W - bw) / 2, y, bw, bh]);
+      y += bh + g;
+      queue = rest;
+    }
+  }
+  while (queue.length) y += fillRow(queue, 0, W, y, true) + g;
+  sec.classList.toggle('no-anim', !animate);
+  for (const [el, [x, yy, w, hh]] of pos) {
+    el.style.left = x + 'px'; el.style.top = yy + 'px'; el.style.width = w + 'px'; el.style.height = hh + 'px';
+  }
+  sec.style.height = (y - g) + 'px';
+  if (!animate) requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.remove('no-anim')));
+}
+function unpackSection(sec) {
+  sec.style.height = '';
+  for (const el of sec.querySelectorAll(':scope > .work')) { el.style.left = el.style.top = el.style.width = el.style.height = ''; }
+}
+
 // One work: image (small; a click enlarges it, a second click makes it small again),
 // then title, details and note underneath.
 function workCard(w) {
@@ -474,19 +571,26 @@ const render = {
       wrap.classList.toggle('fold-alt', m === 'year' || m === 'project');
       if (m === 'year' || m === 'project') buildAlt(m);
       for (const [k, b] of Object.entries(modeBtns)) b.setAttribute('aria-pressed', String(k === m));
+      if (m === 'none') for (const sec of main.querySelectorAll('.g-section')) unpackSection(sec);
+      else packAll(false);
       window.dispatchEvent(new Event('scroll'));
     };
+    const visibleSections = () => (mode === 'category' ? main : alt).querySelectorAll('.g-section');
+    const packAll = (animate) => { if (mode !== 'none') for (const sec of visibleSections()) packSection(sec, animate); };
+    let resizeWait = 0;
+    window.addEventListener('resize', () => { clearTimeout(resizeWait); resizeWait = setTimeout(() => packAll(false), 120); });
     // In a fold, one click enlarges a thumbnail in place, the others moving
     // aside; another click shrinks it. A double click opens that work in the
     // full gallery. Only one thumbnail is enlarged at a time.
     let clickWait = 0;
     const toggleBig = (t) => {
       const big = !t.classList.contains('is-big');
-      for (const o of wrap.querySelectorAll('.work.is-big')) o.classList.remove('is-big');
-      if (big) {
-        t.classList.add('is-big');
-        setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260);
-      }
+      const prev = [...wrap.querySelectorAll('.work.is-big')];
+      for (const o of prev) o.classList.remove('is-big');
+      if (big) t.classList.add('is-big');
+      const secs = new Set([t.closest('.g-section'), ...prev.map((o) => o.closest('.g-section'))]);
+      for (const sec of secs) if (sec) packSection(sec, true);
+      if (big) setTimeout(() => t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 480);
     };
     const foldClick = (t, art, e) => {
       clearTimeout(clickWait);
