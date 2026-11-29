@@ -1188,6 +1188,9 @@ function startPlayer(music) {
     }
     const label = HIDDEN[current] || VIEWS.find((v) => v.id === current).label;
     document.body.classList.toggle('is-hidden-room', current in HIDDEN);
+    // The Gallery count follows the hall: the inner hall counts every work.
+    const gCount = nav.querySelector('a[data-view="gallery"] .nav-count');
+    if (gCount) gCount.textContent = String(current === 'inner-gallery' ? shown(data.gallery.works).length : counts.gallery);
     document.documentElement.classList.toggle('has-rail', !!view.querySelector('.rail'));
     document.title = current === 'overview' ? (s.title || 'Substanz') : `${label} | ${s.title || 'Substanz'}`;
     if (!first) { window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
