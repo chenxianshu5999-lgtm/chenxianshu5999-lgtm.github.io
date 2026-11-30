@@ -78,7 +78,8 @@ function packSection(sec, animate) {
   const pos = new Map();
   let y = top0;
   // Fill one row of width `width` at x0 from the queue; return its height.
-  const fillRow = (queue, x0, width, yy, last) => {
+  // Take one row's worth of pictures off the front of the queue.
+  const takeRow = (queue, width) => {
     const row = [];
     let sum = 0;
     while (queue.length) {
@@ -91,6 +92,10 @@ function packSection(sec, animate) {
       }
       row.push(queue.shift()); sum += r(it);
     }
+    return [row, sum];
+  };
+  const fillRow = (queue, x0, width, yy, last) => {
+    const [row, sum] = takeRow(queue, width);
     if (!row.length) return 0;
     let rh = (width - (row.length - 1) * g) / sum;
     if (last && !queue.length && rh > h * 1.15) rh = h;
@@ -105,12 +110,11 @@ function packSection(sec, animate) {
     const bi = queue.indexOf(big);
     const before = queue.slice(0, bi);
     // find how many of `before` make complete rows; the rest join the band
-    const tmp = before.slice(); let rows = [];
-    while (tmp.length) {
-      const row = []; let sum = 0;
-      while (tmp.length && !(row.length && (sum + r(tmp[0])) * h + row.length * g > W)) { sum += r(tmp[0]); row.push(tmp.shift()); }
-      rows.push(row);
-    }
+    // Split them with the same rule the rows are filled with, so that the
+    // rows laid out above the band are exactly these (otherwise a lone
+    // leftover picture got a row to itself and was stretched to full width).
+    const tmp = before.slice(); const rows = [];
+    while (tmp.length) rows.push(takeRow(tmp, W)[0]);
     const pending = rows.length ? rows.pop() : [];
     const done = rows.flat();
     const q0 = done.slice();
@@ -638,10 +642,11 @@ const render = {
     let lastTap = { w: null, at: 0 };
     const foldClick = (t, art, e) => {
       const now = Date.now();
-      // While the pictures are still sliding, what is under the finger keeps
-      // changing, so a tap then is ignored rather than guessed at.
-      if (now < busyUntil) return;
       const dbl = lastTap.w === t && now - lastTap.at < 350;
+      // While the pictures are still sliding, what is under the finger keeps
+      // changing, so a tap then is ignored rather than guessed at — except the
+      // second tap of a double tap on the same picture, which still opens it.
+      if (!dbl && now < busyUntil) return;
       lastTap = dbl ? { w: null, at: 0 } : { w: t, at: now };
       clearTimeout(clickWait);
       if (dbl) {
