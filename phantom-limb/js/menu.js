@@ -92,7 +92,7 @@
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   };
-  var go = function (list) { write('pl-progress', list); location.reload(); };
+  var go = function (list, folds) { write('pl-progress', list); write('pl-folded', folds || []); location.reload(); };
 
   function drawSlots() {
     var slots = read(SLOTS_KEY, []), box = panel.querySelector('#pl-slots');
@@ -107,10 +107,10 @@
       var load = document.createElement('button'); load.type = 'button'; load.textContent = '读'; load.disabled = !s;
       save.addEventListener('click', function () {
         var all = read(SLOTS_KEY, []);
-        all[i] = { p: progress(), t: stamp(new Date()) };
+        all[i] = { p: progress(), f: read('pl-folded', []), t: stamp(new Date()) };
         write(SLOTS_KEY, all); drawSlots(); say('已存入 ' + (i + 1));
       });
-      load.addEventListener('click', function () { var all = read(SLOTS_KEY, []); if (all[i]) go(all[i].p); });
+      load.addEventListener('click', function () { var all = read(SLOTS_KEY, []); if (all[i]) go(all[i].p, all[i].f); });
       row.append(info, save, load); box.appendChild(row);
     })(i);
   }

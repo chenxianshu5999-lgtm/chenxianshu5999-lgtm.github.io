@@ -182,6 +182,27 @@ const plRecord = (name) => {
     try { localStorage.setItem(PL_KEY, JSON.stringify([...plProgress, ...plPending, ...plReplay])) } catch (e) {}
 }
 const fastMode = () => isCtrlPressed || activeReplays > 0;
+// Folded tabs (web version): which chapters' tabs on the left are folded is
+// kept too, and put back once the saved chapters have been replayed.
+const PL_FOLD = "pl-folded";
+const plFoldSaved = new Set(plLoad(PL_FOLD));
+const plSaveFolds = () => {
+    if (activeReplays > 0) return;
+    const list = Object.keys(gameBoxes).filter((n) => gameBoxes[n].timeLineRect && gameBoxes[n].hidden);
+    try { localStorage.setItem(PL_FOLD, JSON.stringify(list)) } catch (e) {}
+}
+const plFoldOne = (name) => {
+    const g = gameBoxes[name];
+    if (!g || !g.timeLineRect || g.hidden) return;
+    g.hidden = true;
+    g.timeLineRect.opacity(0.25);
+    g.timeLineRect.width(g.shouldThisUseNewTouchLayer ? 50 : 30);
+    g.textAndImageBoxes.forEach((box) => { box.opacity(0); box.listening(false); });
+}
+const plApplyFolds = () => {
+    plFoldSaved.forEach(plFoldOne);
+    stage.getLayers().forEach((l) => l.batchDraw());
+}
 // While replaying, the text and picture layers are not drawn (drawing every
 // step is what makes it slow); a note covers the stage until it is done.
 let plNote = null;
@@ -198,6 +219,8 @@ const plReplayStart = () => {
 const plReplayEnd = () => {
     if (--activeReplays > 0) return;
     stage.getLayers().forEach((l) => { l.visible(true); l.batchDraw(); });
+    // wait for the last quick fades to settle before folding
+    setTimeout(plApplyFolds, 150);
     if (plNote) plNote.remove();
 }
 
@@ -1059,6 +1082,7 @@ const TouchCircleNewWindowKeep = (x, y, fillColor, name, link, onClick = null) =
                     box.listening(true);
                 }
             });
+            plSaveFolds();
         })
         gameBoxes[name] = {
             hidden: false,
@@ -1074,6 +1098,7 @@ const TouchCircleNewWindowKeep = (x, y, fillColor, name, link, onClick = null) =
             gameBoxes[name].isFinished = true;
             timeLineRect.opacity(1);
             timeLineRect.width(shouldThisUseNewTouchLayer ? 140 : 120);
+            if (plFoldSaved.has(name)) setTimeout(() => { plFoldOne(name); timeLineRect.getLayer() && timeLineRect.getLayer().batchDraw(); }, 0);
         }
     return touchCircle;
 }
@@ -1258,6 +1283,7 @@ const TouchCircleAndTime = (x, y, fillColor, name, onTouch) => {
                     box.listening(true);
                 }
             });
+            plSaveFolds();
         })
         gameBoxes[name] = {
             hidden: false,
