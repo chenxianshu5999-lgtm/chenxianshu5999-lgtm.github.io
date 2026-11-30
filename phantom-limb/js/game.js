@@ -164,8 +164,45 @@ const stopChars = ["！", "？", "。"]
 
 let isCtrlPressed = false;
 
+// Saved progress (web version): the chapters finished so far, in order.
+// When the page opens, the saved chapters are played again at high speed
+// with every click answered automatically, which rebuilds the screen as it
+// was; then the game goes on at normal speed from there.
+const PL_KEY = "pl-progress";
+const plLoad = (key) => { try { return JSON.parse(localStorage.getItem(key) || "[]") } catch (e) { return [] } };
+const plProgress = [];
+const plReplay = new Set(plLoad(PL_KEY));
+const plPending = new Set();
+let activeReplays = 0;
+const plRecord = (name) => {
+    plPending.delete(name);
+    if (plProgress.includes(name)) return;
+    plProgress.push(name);
+    // chapters still waiting to be replayed stay in the save
+    try { localStorage.setItem(PL_KEY, JSON.stringify([...plProgress, ...plPending, ...plReplay])) } catch (e) {}
+}
+const fastMode = () => isCtrlPressed || activeReplays > 0;
+// While replaying, the text and picture layers are not drawn (drawing every
+// step is what makes it slow); a note covers the stage until it is done.
+let plNote = null;
+const plReplayStart = () => {
+    if (activeReplays++ > 0) return;
+    stage.getLayers().forEach((l) => l.visible(false));
+    if (!plNote) {
+        plNote = document.createElement("div");
+        plNote.textContent = "读取进度中……";
+        plNote.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);color:#ddd;font:14px sans-serif;letter-spacing:.15em;pointer-events:none";
+    }
+    document.body.appendChild(plNote);
+}
+const plReplayEnd = () => {
+    if (--activeReplays > 0) return;
+    stage.getLayers().forEach((l) => { l.visible(true); l.batchDraw(); });
+    if (plNote) plNote.remove();
+}
+
 const getSpeedMultiplier = () => {
-    return isCtrlPressed ? 4 : 1;
+    return activeReplays > 0 ? 600 : isCtrlPressed ? 4 : 1;
 }
 
 document.addEventListener("keydown", (event) => {
@@ -194,7 +231,7 @@ const makeCurrentBoxBorder = () => {
     currentBox.to({
         strokeWidth: 2,
         stroke: "#fff",
-        duration: isCtrlPressed ? 0 : 0.2
+        duration: fastMode() ? 0 : 0.2
     });
     oldBox = currentBox;
 }
@@ -326,6 +363,13 @@ const TextBox = (x, y, width, name, texts, textColor, bgColor, textDuration = 40
         text.on("click", originalTextClickHandler);
 
         function typeText(str, onFinish) {
+            if (activeReplays > 0) {
+                // replaying saved progress: the whole line at once
+                text.text(str);
+                isAnimating = false;
+                setTimeout(() => { if (onFinish) onFinish(); }, 0);
+                return;
+            }
             isAnimating = true;
             text.text("");
             currentCharIndex = 0;
@@ -393,7 +437,7 @@ const TextBox = (x, y, width, name, texts, textColor, bgColor, textDuration = 40
                         resolved = true;
                         resolve([rect, text]);
                     }
-                } else if (isCtrlPressed) {
+                } else if (fastMode()) {
                     currentTextIndex++;
                     text.text("");
                     setTimeout(() => playNextText(), textDuration / getSpeedMultiplier());
@@ -409,7 +453,7 @@ const TextBox = (x, y, width, name, texts, textColor, bgColor, textDuration = 40
                     return
                 }
                 if (isAnimating) return;
-                if (isCtrlPressed) return;
+                if (fastMode()) return;
 
                 currentTextIndex++;
                 if (currentTextIndex < texts.length) {
@@ -535,6 +579,13 @@ const TextBotWithOptions = (x, y, width, name, texts, options, textColor, bgColo
         });
 
         function typeText(str, onFinish) {
+            if (activeReplays > 0) {
+                // replaying saved progress: the whole line at once
+                text.text(str);
+                isAnimating = false;
+                setTimeout(() => { if (onFinish) onFinish(); }, 0);
+                return;
+            }
             isAnimating = true;
             text.text("");
             currentCharIndex = 0;
@@ -682,7 +733,7 @@ const TextBotWithOptions = (x, y, width, name, texts, options, textColor, bgColo
                 updateRectHeight();
                 if (currentTextIndex === texts.length - 1) {
                     showOptions();
-                } else if (isCtrlPressed) {
+                } else if (fastMode()) {
                     currentTextIndex++;
                     text.text("");
                     setTimeout(() => playNextText(), textDuration / getSpeedMultiplier());
@@ -696,7 +747,7 @@ const TextBotWithOptions = (x, y, width, name, texts, options, textColor, bgColo
             const multiTextRectClickHandler = () => {
                 if (resolved) return;
                 if (isAnimating) return;
-                if (isCtrlPressed) return;
+                if (fastMode()) return;
                 
                 currentTextIndex++;
                 if (currentTextIndex < texts.length) {
@@ -1017,6 +1068,13 @@ const TouchCircleNewWindowKeep = (x, y, fillColor, name, link, onClick = null) =
             isFinished: false,
             shouldThisUseNewTouchLayer: shouldThisUseNewTouchLayer
         }
+        if (plReplay.has(name)) {
+            plReplay.delete(name);
+            plRecord(name);
+            gameBoxes[name].isFinished = true;
+            timeLineRect.opacity(1);
+            timeLineRect.width(shouldThisUseNewTouchLayer ? 140 : 120);
+        }
     return touchCircle;
 }
 
@@ -1119,11 +1177,14 @@ const TouchCircleAndTime = (x, y, fillColor, name, onTouch) => {
             };
 
 
+            const replaying = touchCircle._replay === true;
             fadeOut(touchCircle, 200)
                 .then(() => {
                     return onTouch();
                 })
                 .then(() => {
+                    plRecord(name);
+                    if (replaying) plReplayEnd();
                     resolve();
                 });
         })
@@ -1206,6 +1267,13 @@ const TouchCircleAndTime = (x, y, fillColor, name, onTouch) => {
             isFinished: false,
             shouldThisUseNewTouchLayer: shouldThisUseNewTouchLayer
         }
+        if (plReplay.has(name)) {
+            plReplay.delete(name);
+            plPending.add(name);
+            plReplayStart();
+            touchCircle._replay = true;
+            setTimeout(() => touchCircle.fire("click"), 0);
+        }
     });
 }
 
@@ -1253,6 +1321,7 @@ window.addEventListener("storage", (e) => {
         console.log(localStorage.getItem(e.key))
         const chapter = localStorage.getItem(e.key)
         if (chapter in gameBoxes) {
+            plRecord(chapter);
             if ("timeLineRect" in gameBoxes[chapter]) {
                 gameBoxes[chapter].isFinished = true;
                 gameBoxes[chapter].timeLineRect.to({
@@ -1549,7 +1618,7 @@ const ChangeBackground = (imageSrc, duration = 1000) => {
 
 const WaitForClick = (rect, text) => {
     return new Promise((resolve) => {
-        if (isCtrlPressed) {
+        if (fastMode()) {
             resolve([rect, text]);
             return;
         }
@@ -1615,6 +1684,7 @@ const PlaySound = (soundSrc, volume = 1) => {
     return new Promise((resolve) => {
         const sound = new Audio(soundSrc);
         sound.volume = volume;
+        if (activeReplays > 0) { resolve(sound); return; }
         sound.play();
         resolve(sound);
     });
@@ -1658,6 +1728,7 @@ const PlaySE = (soundSrc, name, volume = 1, loop = false, duration = 0) => {
         sound.volume = duration > 0 ? 0 : volume;
         sound.loop = loop;
         gameSounds.se[name] = sound;
+        if (activeReplays > 0) { resolve(sound); return; }
         sound.play();
         if (duration > 0) {
             SoundFadeInOrOut(sound, duration, volume).then(() => {
@@ -1733,7 +1804,7 @@ const ChangeBGM = (soundSrc, volume = 1, crossFadeDuration = 1000) => {
 
 const WaitForClickImage = (image) => {
     return new Promise((resolve) => {
-        if (isCtrlPressed) {
+        if (fastMode()) {
             resolve(image);
             return;
         }
