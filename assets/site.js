@@ -1,15 +1,3 @@
-// Ctrl / ⌘ held down: the T0 lines type faster while it is held.
-const FAST_KEY = {
-  on: false, bound: false,
-  listen() {
-    if (this.bound) return;
-    this.bound = true;
-    const set = (e) => { this.on = !!(e.ctrlKey || e.metaKey); };
-    document.addEventListener('keydown', set);
-    document.addEventListener('keyup', set);
-    window.addEventListener('blur', () => { this.on = false; });
-  },
-};
 // Public pages. Everything shown here comes from content/*.json, which the
 // admin at /admin/ edits. Views are switched by the #hash in the address.
 
@@ -829,7 +817,6 @@ const render = {
   // Hidden room: one picture across the whole width, with lines of text laid
   // over it as coloured bars (positions are percentages of the picture).
   t0(data) {
-    FAST_KEY.listen();
     const d = data.t0, wrap = el('div', 'pane-wrap'), fig = el('div', 'pane');
     wrap.append(fig);
     const img = el('img'); img.src = asset(d.image || '/images/hidden/t0-4.jpg'); img.alt = '';
@@ -880,9 +867,7 @@ const render = {
         let n = 0;
         (function step() {
           if (!bar.isConnected) return;
-          // Holding Ctrl (⌘ on a Mac) types four times as fast, as in the demo.
-          n = Math.min(chars.length, n + (FAST_KEY.on ? 4 : 1));
-          bar.textContent = chars.slice(0, n).join('');
+          bar.textContent = chars.slice(0, ++n).join('');
           if (n < chars.length) setTimeout(step, 18); else { typed = true; light(bar); finish(); }
         })();
       };
