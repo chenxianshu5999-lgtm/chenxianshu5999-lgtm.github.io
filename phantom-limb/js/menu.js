@@ -11,8 +11,19 @@
   var css = document.createElement('style');
   css.textContent =
     '#pl-gear{position:fixed;z-index:100001;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);' +
-    'width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border:1px solid #666;border-radius:50%;color:#ddd;cursor:pointer;opacity:.75;-webkit-tap-highlight-color:transparent}' +
-    '#pl-gear:hover{opacity:1}#pl-gear svg{width:20px;height:20px}' +
+    'width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border:1px solid #666;border-radius:50%;color:#ddd;cursor:pointer;opacity:0;transition:opacity .2s;-webkit-tap-highlight-color:transparent}' +
+    '#pl-gear.on{opacity:.85}#pl-gear svg{width:20px;height:20px}' +
+    // The gear stays invisible until its corner is clicked; a one-time hint says where it is.
+    '#pl-hint{position:fixed;z-index:100002;top:calc(env(safe-area-inset-top,0px) + 58px);right:calc(env(safe-area-inset-right,0px) + 18px);padding:7px 12px;font:13px/1.4 sans-serif;letter-spacing:.05em;color:#fff;background:rgba(0,0,0,.72);border:1px solid #888;border-radius:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '#pl-hint:before{content:"";position:absolute;top:-7px;right:12px;border:7px solid transparent;border-top:0;border-bottom-color:#888}' +
+    '#pl-hint .ring{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);width:36px;height:36px;border:1px dashed #aaa;border-radius:50%;pointer-events:none;animation:pl-blink 1.6s ease-in-out infinite}' +
+    '@keyframes pl-blink{50%{opacity:.25}}' +
+    '#pl-rhint{margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:#ccc;cursor:pointer}' +
+    '#pl-rhint .phone{position:relative;width:132px;height:64px;border:1px solid #888;border-radius:8px}' +
+    '#pl-rhint .dot{position:absolute;top:5px;right:5px;width:11px;height:11px;border:1px solid #fff;border-radius:50%;animation:pl-blink 1.6s ease-in-out infinite}' +
+    '#pl-rhint .tip{position:absolute;top:2px;right:22px;font-size:11px;color:#fff;white-space:nowrap}' +
+    '#pl-rhint small{font-size:11px;color:#777}' +
+    '#rotate-note{flex-direction:column}@media (orientation:portrait) and (max-width:600px){#pl-hint{display:none}}' +
     '#pl-panel{position:fixed;z-index:100001;top:calc(env(safe-area-inset-top,0px) + 58px);right:calc(env(safe-area-inset-right,0px) + 12px);width:260px;max-height:calc(100dvh - 76px);overflow:auto;' +
     'background:rgba(12,12,12,.94);border:1px solid #555;border-radius:6px;color:#ddd;font:13px/1.5 sans-serif;padding:12px 14px 14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}' +
     '#pl-panel.is-open{display:block}' +
@@ -24,7 +35,7 @@
     '.pl-slot button{padding:4px 8px;font-size:12px}.pl-slot button:disabled{opacity:.35;cursor:default}' +
     '#pl-restart.armed{border-color:#e66;color:#f99}#pl-msg{margin-top:8px;font-size:12px;color:#9c9;min-height:1em}' +
     '.accessibility-controls{display:none!important}' +
-    '@media (max-height:500px){#pl-gear{width:32px;height:32px;top:8px;right:8px}#pl-panel{top:46px;right:8px;width:300px;padding:8px 10px 10px;max-height:calc(100dvh - 54px)}' +
+    '@media (max-height:500px){#pl-gear{width:32px;height:32px;top:8px;right:8px}#pl-hint{top:46px;right:12px}#pl-hint .ring{width:30px;height:30px;top:8px;right:8px}#pl-panel{top:46px;right:8px;width:300px;padding:8px 10px 10px;max-height:calc(100dvh - 54px)}' +
     '#pl-panel h3{margin:6px 0 4px}.pl-slot{margin-bottom:4px}}';
   document.head.appendChild(css);
 
@@ -100,9 +111,49 @@
 
   gear.addEventListener('click', function () {
     var open = panel.classList.toggle('is-open');
+    gear.classList.toggle('on', open);
     if (open) drawSlots();
+    dismissHints();
   });
   document.addEventListener('pointerdown', function (e) {
-    if (panel.classList.contains('is-open') && !panel.contains(e.target) && e.target !== gear) panel.classList.remove('is-open');
+    if (panel.classList.contains('is-open') && !panel.contains(e.target) && !gear.contains(e.target)) {
+      panel.classList.remove('is-open'); gear.classList.remove('on');
+    }
   }, true);
+
+  // One-time hints. On a computer (or a phone already sideways) a note under
+  // the corner says to click there; on the "turn your phone" screen a small
+  // sideways phone shows where the button will be. Either goes on one click
+  // and is not shown again.
+  var HINT_KEY = 'pl-hint-seen', hint = null, rhint = null;
+  function dismissHints() {
+    if (hint) { hint.remove(); hint = null; }
+    if (rhint) { rhint.remove(); rhint = null; }
+    write(HINT_KEY, 1);
+  }
+  if (!read(HINT_KEY, 0)) {
+    hint = document.createElement('div');
+    hint.id = 'pl-hint';
+    hint.innerHTML = '<span class="ring"></span>点击此处呼出设置菜单';
+    document.body.appendChild(hint);
+    hint.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    hint.addEventListener('click', function (e) { e.stopPropagation(); dismissHints(); });
+    // Any other click (e.g. the one that starts the game) also clears it.
+    document.addEventListener('pointerdown', function onDown(e) {
+      if (!hint) return document.removeEventListener('pointerdown', onDown, true);
+      var note = document.getElementById('rotate-note');
+      if (note && note.style.display !== 'none' && note.contains(e.target)) return;
+      if (e.target !== hint && !gear.contains(e.target)) dismissHints();
+    }, true);
+
+    var note = document.getElementById('rotate-note');
+    if (note) {
+      rhint = document.createElement('div');
+      rhint.id = 'pl-rhint';
+      rhint.innerHTML = '<div class="phone"><span class="tip">设置在这里 →</span><span class="dot"></span></div>' +
+        '<div>横过来后，点右上角这个位置可以呼出设置菜单</div><small>点一下关闭提示</small>';
+      note.appendChild(rhint);
+      rhint.addEventListener('click', function (e) { e.stopPropagation(); dismissHints(); });
+    }
+  }
 })();
