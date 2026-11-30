@@ -11,8 +11,10 @@
   var css = document.createElement('style');
   css.textContent =
     '#pl-gear{position:fixed;z-index:100001;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);' +
-    'width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border:1px solid #666;border-radius:50%;color:#ddd;cursor:pointer;opacity:0;transition:opacity .2s;-webkit-tap-highlight-color:transparent}' +
-    '#pl-gear.on{opacity:.85}#pl-gear svg{width:20px;height:20px}' +
+    'width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border:1px solid #666;border-radius:50%;color:#ddd;cursor:pointer;opacity:0;transform:translateX(70px);transition:transform .28s ease,opacity .28s ease;-webkit-tap-highlight-color:transparent}' +
+    '#pl-gear.on,#pl-gear.peek{opacity:.85;transform:none}' +
+    '#pl-hot{position:fixed;z-index:100000;top:0;right:0;width:90px;height:80px}' +
+    '#pl-gear svg{width:20px;height:20px}' +
     // The gear stays invisible until its corner is clicked; a one-time hint says where it is.
     '#pl-hint{position:fixed;z-index:100002;top:calc(env(safe-area-inset-top,0px) + 58px);right:calc(env(safe-area-inset-right,0px) + 18px);padding:7px 12px;font:13px/1.4 sans-serif;letter-spacing:.05em;color:#fff;background:rgba(0,0,0,.72);border:1px solid #888;border-radius:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '#pl-hint:before{content:"";position:absolute;top:-7px;right:12px;border:7px solid transparent;border-top:0;border-bottom-color:#888}' +
@@ -48,7 +50,22 @@
   panel.innerHTML = '<h3>色彩</h3><div id="pl-filters"></div>' +
     '<h3>存档</h3><div id="pl-slots"></div>' +
     '<h3>进度</h3><button type="button" id="pl-restart">重新开始</button><div id="pl-msg"></div>';
-  document.body.append(gear, panel);
+  // An invisible corner zone: the mouse entering it slides the gear in from
+  // the right; on a touch screen a tap there opens the menu.
+  var hot = document.createElement('div');
+  hot.id = 'pl-hot';
+  document.body.append(hot, gear, panel);
+  var hideT = 0;
+  var peek = function () { clearTimeout(hideT); gear.classList.add('peek'); };
+  var unpeek = function () { clearTimeout(hideT); hideT = setTimeout(function () { gear.classList.remove('peek'); }, 400); };
+  [hot, gear].forEach(function (el) {
+    el.addEventListener('mouseenter', peek);
+    el.addEventListener('mouseleave', unpeek);
+  });
+  ['mousedown', 'pointerdown', 'touchstart'].forEach(function (t) {
+    hot.addEventListener(t, function (e) { e.stopPropagation(); });
+  });
+  hot.addEventListener('click', function (e) { e.stopPropagation(); gear.click(); });
 
   // Clicks on the menu must not reach the game (its first click starts it).
   ['mousedown', 'pointerdown', 'touchstart', 'click'].forEach(function (t) {
@@ -134,7 +151,8 @@
   if (!read(HINT_KEY, 0)) {
     hint = document.createElement('div');
     hint.id = 'pl-hint';
-    hint.innerHTML = '<span class="ring"></span>点击此处呼出设置菜单';
+    var touchy = window.matchMedia && matchMedia('(hover: none)').matches;
+    hint.innerHTML = '<span class="ring"></span>' + (touchy ? '点击此处呼出设置菜单' : '鼠标移到此处呼出设置菜单');
     document.body.appendChild(hint);
     hint.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     hint.addEventListener('click', function (e) { e.stopPropagation(); dismissHints(); });
@@ -143,8 +161,9 @@
       if (!hint) return document.removeEventListener('pointerdown', onDown, true);
       var note = document.getElementById('rotate-note');
       if (note && note.style.display !== 'none' && note.contains(e.target)) return;
-      if (e.target !== hint && !gear.contains(e.target)) dismissHints();
+      if (e.target !== hint && !gear.contains(e.target) && e.target !== hot) dismissHints();
     }, true);
+    hot.addEventListener('mouseenter', function () { if (hint) dismissHints(); });
 
     var note = document.getElementById('rotate-note');
     if (note) {
