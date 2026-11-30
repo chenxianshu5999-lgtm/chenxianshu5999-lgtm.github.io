@@ -74,6 +74,7 @@ html,body{height:100%;margin:0;background:#000;color:#fff;font-family:"Noto Sans
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script>
+var FAST_KEY_ON=false;(function(){function k(e){FAST_KEY_ON=!!(e.ctrlKey||e.metaKey);}document.addEventListener('keydown',k);document.addEventListener('keyup',k);window.addEventListener('blur',function(){FAST_KEY_ON=false;});})();
 (function(){
   'use strict';
   /* ================= 3D：沿用「双柱试验 3D」 ================= */
@@ -441,7 +442,9 @@ html,body{height:100%;margin:0;background:#000;color:#fff;font-family:"Noto Sans
       if(still){ done(); return; }
       (function step(){
         if(typed) return;
-        bar.textContent=chars.slice(0,++n).join('');
+        // 按住 Ctrl（Mac 是 ⌘）四倍速打字
+        n=Math.min(chars.length, n+(FAST_KEY_ON?4:1));
+        bar.textContent=chars.slice(0,n).join('');
         if(n<chars.length) setTimeout(step,28); else done();
       })();
       // 打字的时候点一下就直接打完
