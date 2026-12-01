@@ -663,6 +663,9 @@ const render = {
     let lastFold = null;
     main.addEventListener('dblclick', (e) => {
       if (mode !== 'none' || !e.target.closest('.work-image')) return;
+      // The dblclick that follows a double tap which just opened this work
+      // from a fold is the same gesture, not a request to fold back.
+      if (Date.now() - openedAt < 600) return;
       // Whatever a slow double click may have enlarged goes back to small.
       for (const o of main.querySelectorAll('.work-image.is-open')) {
         o.classList.remove('is-open');
@@ -675,7 +678,9 @@ const render = {
       const target = m === 'category' ? art : thumbOf.get(art);
       if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'center' }));
     });
+    let openedAt = 0;
     const openAt = (art) => {
+      openedAt = Date.now();
       setMode('none');
       const go = () => art.scrollIntoView({ block: 'start' });
       go(); requestAnimationFrame(go); setTimeout(go, 350);
