@@ -27,7 +27,8 @@
       "size": "",
       "description": "",
       "category": "Concept",
-      "ratio": 0.6667
+      "ratio": 0.6667,
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-088.jpg",
@@ -37,7 +38,8 @@
       "size": "",
       "description": "",
       "category": "Concept",
-      "ratio": 0.6667
+      "ratio": 0.6667,
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-089.jpg",
@@ -47,7 +49,8 @@
       "size": "",
       "description": "",
       "category": "Concept",
-      "ratio": 0.7448
+      "ratio": 0.7448,
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-176.jpg",
@@ -98,7 +101,7 @@
       "ratio": 1.0708,
       "source": "IMG_1157.JPG",
       "inner": true,
-      "project": ""
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-277.jpg",
@@ -350,7 +353,7 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.3333,
-      "project": "",
+      "project": "拉法蒂尼语言支",
       "inner": true
     },
     {
@@ -434,7 +437,7 @@
       "description": "无法互通的信息，无法交汇的目光。",
       "category": "Draft",
       "ratio": 2.449,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-090.jpg",
@@ -627,7 +630,7 @@
       "category": "Draft",
       "ratio": 0.8811,
       "source": "IMG_1087.JPG",
-      "project": ""
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-255.jpg",
@@ -652,7 +655,7 @@
       "ratio": 1.3333,
       "source": "IMG_1156.PNG",
       "inner": true,
-      "project": ""
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-081.jpg",
@@ -685,7 +688,7 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.7417,
-      "project": ""
+      "project": "幻肢"
     },
     {
       "image": "/images/uploads/museum-092.jpg",
@@ -775,7 +778,7 @@
       "description": "食羊脑的少女，看见风的形象。",
       "category": "Draft",
       "ratio": 1.4622,
-      "project": ""
+      "project": "湮灭学概论"
     },
     {
       "image": "/images/uploads/museum-124.jpg",
@@ -797,7 +800,7 @@
       "description": "",
       "category": "Illustration",
       "ratio": 1.2245,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-227.jpg",
@@ -870,7 +873,7 @@
       "category": "Training",
       "ratio": 0.75,
       "source": "IMG_1148.JPG",
-      "project": ""
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-252.jpg",
@@ -894,7 +897,7 @@
       "category": "Training",
       "ratio": 1.2667,
       "source": "IMG_0509 2.JPG",
-      "project": "",
+      "project": "拉法蒂尼语言支",
       "inner": true
     },
     {
@@ -919,7 +922,7 @@
       "category": "Draft",
       "ratio": 0.907,
       "source": "IMG_1202.JPG",
-      "project": ""
+      "project": "湮灭学概论"
     },
     {
       "image": "/images/uploads/museum-260.jpg",
@@ -987,7 +990,7 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.7022,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-112.jpg",
@@ -1053,7 +1056,7 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.7361,
-      "project": ""
+      "project": "月亮"
     },
     {
       "image": "/images/uploads/museum-120.jpg",
@@ -1119,7 +1122,7 @@
       "description": "",
       "category": "Draft",
       "ratio": 1.4587,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-128.jpg",
@@ -1130,7 +1133,7 @@
       "description": "",
       "category": "Illustration",
       "ratio": 0.75,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-129.jpg",
@@ -1141,7 +1144,7 @@
       "description": "",
       "category": "Illustration",
       "ratio": 0.6694,
-      "project": ""
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-131.jpg",
@@ -1479,7 +1482,7 @@
       "category": "Concept",
       "ratio": 1.5776,
       "source": "IMG_1109.JPG",
-      "project": ""
+      "project": "湮灭学概论"
     },
     {
       "image": "/images/uploads/museum-232.jpg",
@@ -1661,7 +1664,7 @@
       "description": "",
       "category": "Training",
       "ratio": 2.0225,
-      "project": ""
+      "project": "幻肢"
     },
     {
       "image": "/images/uploads/museum-150.jpg",
@@ -1918,7 +1921,7 @@
       "category": "Training",
       "ratio": 0.6483,
       "source": "IMG_1093.JPG",
-      "project": "",
+      "project": "仪器的人们",
       "inner": true
     },
     {
@@ -1944,7 +1947,7 @@
       "category": "Draft",
       "ratio": 0.6333,
       "source": "IMG_1095.JPG",
-      "project": ""
+      "project": "仪器的人们"
     },
     {
       "image": "/images/uploads/museum-225.jpg",
@@ -1956,7 +1959,7 @@
       "category": "Draft",
       "ratio": 0.8712,
       "source": "IMG_1099.JPG",
-      "project": ""
+      "project": "天上蠕虫馆"
     },
     {
       "image": "/images/uploads/museum-233.jpg",
@@ -2245,7 +2248,8 @@
       "description": "",
       "category": "Concept",
       "ratio": 1.2148,
-      "source": "IMG_0658.JPG"
+      "source": "IMG_0658.JPG",
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-201.jpg",
@@ -2256,7 +2260,8 @@
       "description": "",
       "category": "Concept",
       "ratio": 1.6917,
-      "source": "IMG_1066.JPG"
+      "source": "IMG_1066.JPG",
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-206.jpg",
@@ -2326,7 +2331,8 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.7578,
-      "source": "IMG_1226.JPG"
+      "source": "IMG_1226.JPG",
+      "project": "幻肢"
     },
     {
       "image": "/images/uploads/museum-271.jpg",
@@ -2361,7 +2367,8 @@
       "description": "",
       "category": "Draft",
       "ratio": 0.5628,
-      "source": "IMG_1231.JPG"
+      "source": "IMG_1231.JPG",
+      "project": "拉法蒂尼语言支"
     },
     {
       "image": "/images/uploads/museum-278.jpg",
@@ -2374,7 +2381,7 @@
       "ratio": 0.5411,
       "source": "IMG_1244.PNG",
       "inner": true,
-      "project": ""
+      "project": "旧莫比斯"
     },
     {
       "image": "/images/uploads/museum-279.jpg",
