@@ -164,10 +164,9 @@ ul { padding: 0; list-style: none; }
 .fold-modes { margin-top: 14px; font-size: 15px; }
 .fold-toggle {
   padding: 0; border: 0; background: none; font: inherit; font-size: 15px;
-  color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  color: var(--ink); cursor: pointer; text-decoration: none; text-underline-offset: 3px;
 }
-.fold-toggle[aria-pressed="true"] { text-decoration: none; cursor: default; }
-.fold-toggle[aria-pressed="true"]::before { content: "● "; font-size: 10px; vertical-align: 2px; }
+.fold-toggle[aria-pressed="true"] { text-decoration: underline; cursor: default; }
 .fold-view { display: none; }
 .gallery.fold-alt .fold-view { display: block; }
 .gallery.fold-alt .gallery-main, .gallery.fold-alt .rail { display: none; }
