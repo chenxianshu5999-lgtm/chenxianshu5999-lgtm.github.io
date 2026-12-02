@@ -49,7 +49,8 @@
   panel.id = 'pl-panel';
   panel.innerHTML = '<h3>色彩</h3><div id="pl-filters"></div>' +
     '<h3>存档</h3><div id="pl-slots"></div>' +
-    '<h3>进度</h3><button type="button" id="pl-restart">重新开始</button><div id="pl-msg"></div>';
+    '<h3>进度</h3><button type="button" id="pl-restart">重新开始</button><div id="pl-msg"></div>' +
+    '<h3>退出</h3><button type="button" id="pl-exit">退出</button>';
   // An invisible corner zone: the mouse entering it slides the gear in from
   // the right; on a touch screen a tap there opens the menu.
   var hot = document.createElement('div');
@@ -124,6 +125,12 @@
       return;
     }
     go([]);
+  });
+
+  // Exit goes back to the demo's page on the site (the one with "Play the
+  // demo"); progress is already kept, so nothing is lost.
+  panel.querySelector('#pl-exit').addEventListener('click', function () {
+    location.href = '../#phantom-limb';
   });
 
   gear.addEventListener('click', function () {
