@@ -1164,7 +1164,7 @@ const render = {
   // (reached through Tailscale), so it only works for the owner.
   t2() {
     const f = el('iframe', 'lesson-frame');
-    f.src = asset('/t2/') + '?v=2612030430';
+    f.src = asset('/t2/') + '?v=2612030735';
     f.title = 'T2';
     f.setAttribute('allow', 'autoplay');
     const fit = () => {
