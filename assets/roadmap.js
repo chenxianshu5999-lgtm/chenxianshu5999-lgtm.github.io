@@ -7,6 +7,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const REACH = 150;   // how far (in drawing units) a dot feels the pointer
   const PULL = 22;     // the most a dot will travel
+  const OPEN_MS = 120000; // once fully open, a line / the visitors stay open this long
 
   // Dots. A note unfolds with the dot's other second-level marks; a link makes the dot a door.
   const NODES = [
@@ -332,14 +333,14 @@
       b.addEventListener('focus', () => shown(n.id, true));
       b.addEventListener('blur', () => shown(n.id, false));
     }
-    // Visitors: their own zone. Entering it opens them; they stay open 20 s, then fold.
+    // Visitors: their own zone. Entering it opens them; they stay open for OPEN_MS, then fold.
     // After folding, leave and come back to open them again.
     let visitTimer = 0;
     const openVisit = () => {
       if (held.has('visit')) return;
       shown('visit', true);
       clearTimeout(visitTimer);
-      visitTimer = setTimeout(() => shown('visit', false), 20000 + 450);
+      visitTimer = setTimeout(() => shown('visit', false), OPEN_MS + 450);
     };
     field.querySelectorAll('.rm-hit').forEach((r) => {
       const k = r.dataset.hit;
@@ -353,7 +354,7 @@
     const fine = window.matchMedia('(pointer: fine)').matches;
 
     // ---- unfolding / folding, one machine per line, each with its own zone ----
-    // closed -> opening -> open (20 s) -> closing -> closed
+    // closed -> opening -> open (OPEN_MS) -> closing -> closed
     const S0 = 90, S1 = 820, MOON = 690, ALPHA = 780;
     const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     const cl = (t) => Math.max(0, Math.min(1, t));
@@ -373,7 +374,7 @@
     const hold = (m) => {
       m.mode = 'open';
       clearTimeout(m.timer);
-      m.timer = setTimeout(() => { m.mode = 'closing'; m.tp = 0; kick(); }, 20000);
+      m.timer = setTimeout(() => { m.mode = 'closing'; m.tp = 0; kick(); }, OPEN_MS);
     };
     const settle = (k) => { const m = M[k]; m.mode = 'closed'; if (m.again) { m.again = false; openUp(k); } };
     const fold = (dt) => {
@@ -452,7 +453,7 @@
     const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
 
     if (still) {
-      // no motion: show everything at once, fold back after the same 20 s
+      // no motion: show everything at once, fold back after the same OPEN_MS
       const show = (k) => {
         const m = M[k];
         if (!m || m.mode === 'open') return;
@@ -461,7 +462,7 @@
         m.timer = setTimeout(() => {
           if (k === 'aala') F.D = 0; else Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0 });
           draw(); m.mode = 'closed';
-        }, 20000);
+        }, OPEN_MS);
       };
       let zone = null;
       stage.addEventListener('pointermove', (e) => {
