@@ -103,10 +103,12 @@
     o.push(T(120, 470, '死言', 'start', '', 'moonghost'));
     o.push(T(556, 484, 'Noe', 'start', 'rm-latin', 'schling'), T(556, 522, 'leng', 'start', 'rm-latin', 'schling'));
     o.push('<rect x="640" y="488" width="12" height="12" class="rm-box"/>', T(662, 500, '访客'));
-    for (const [x, a, b] of [[730, 'K', 'β-Time'], [790, 'R', '幻肢'], [850, 'M9', '语言支']]) {
+    // under 访客: what the bottom row stands for
+    o.push(P('M677 510 c -6 10, 6 16, 0 26', 'visit'), T(677, 558, '存在形式', 'middle', '', 'visit'));
+    for (const [x, a, b] of [[744, 'K', 'β-Time'], [804, 'R', '幻肢'], [864, 'M9', '语言支']]) {
       o.push(T(x, 500, a, 'middle', 'rm-latin', 'visit'), P(`M${x} 510 c -6 10, 6 16, 0 26`, 'visit'), T(x, 558, b, 'middle', '', 'visit'));
     }
-    o.push(HIT(630, 470, 260, 110, 'visit'));
+    o.push(HIT(630, 470, 270, 110, 'visit'));
     o.push(T(962, 34, '○ □ • △', 'middle', 'rm-legend', 'hill'));
     o.push(`<text x="962" y="62" class="rm-v">器件之丘</text>`);
     o.push(`<text x="962" y="150" class="rm-v rm-sub" data-g="hill">（可以随时取用的超越性工具）</text>`);
