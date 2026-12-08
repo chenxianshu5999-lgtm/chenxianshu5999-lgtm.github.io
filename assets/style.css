@@ -414,14 +414,8 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-plate {
   position: relative; padding: 48px 56px 44px;
   transform-style: preserve-3d; will-change: transform;
-  border: 1px solid currentColor;
   background: linear-gradient(135deg, color-mix(in srgb, currentColor 7%, transparent), transparent 55%);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  box-shadow: inset 0 0 0 4px color-mix(in srgb, currentColor 6%, transparent);
-}
-.rm-plate::before { /* the plate's own thickness: a second edge, set back */
-  content: ""; position: absolute; inset: 0; border: 1px solid currentColor; opacity: .25;
-  transform: translateZ(-18px); pointer-events: none;
 }
 .rm-sheen {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
