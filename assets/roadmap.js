@@ -37,15 +37,15 @@
     [fixed(90, 80), node('aala')],
     [() => mix([90, 80], at('aala'), 190 / 310), node('summer')],
     [node('split'), node('sky')],
-    // sini
-    [node('snow'), node('annih')],
-    [node('annih'), node('mobius')],
-    [node('mobius'), node('limb')],
-    [node('limb'), node('sini')],
-    [() => mix(at('limb'), at('sini'), 90 / 220), node('moon')],
-    [() => mix(at('limb'), at('sini'), 180 / 220), node('alpha')],
+    // sini (the third field says how it folds)
+    [node('snow'), node('annih'), 'sini'],
+    [node('annih'), node('mobius'), 'sini'],
+    [node('mobius'), node('limb'), 'sini'],
+    [node('limb'), node('sini'), 'sini'],
+    [() => mix(at('limb'), at('sini'), 90 / 220), node('moon'), 'moon'],
+    [() => mix(at('limb'), at('sini'), 180 / 220), node('alpha'), 'alpha'],
     // nia
-    [() => [at('moonghost')[0] + 12, at('moonghost')[1]], fixed(236, 500)],
+    [() => [at('moonghost')[0] + 12, at('moonghost')[1]], fixed(236, 500), 'sub:moonghost'],
   ];
   const DASHES = [
     [() => [at('annih')[0], 344], fixed(250, 392), 'annih'],
@@ -69,8 +69,8 @@
     ['limb', 0, 34, '幻肢', 'middle'],
     ['moon', 0, -14, '月亮', 'middle'],
     ['alpha', 0, 30, 'α-Time', 'middle', 'rm-latin'],
-    ['moonghost', 54, 6, '月鬼', 'start'],
-    ['moonghost', 0, 40, '石德里泽', 'middle', '', 'moonghost'],
+    ['moonghost', 54, 6, '月鬼', 'start', '', 'moonghost'],
+    ['moonghost', 0, 40, '石德里泽', 'middle'],
     ['schling', 0, 58, '思林伯格', 'middle'],
     // notes (second level)
     ['aala', 12, 34, '短线，可以蹦到别的线上。', 'start', 'rm-small', 'aala'],
@@ -91,7 +91,7 @@
     o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
     o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
-    o.push(L(398, 234, 462, 234), L(430, 206, 430, 262)); // Mobius mark
+    o.push(L(398, 234, 462, 234, false, 'mobius'), L(430, 206, 430, 262, false, 'mobius')); // Mobius mark
     o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small', 'annih'));
     o.push(T(0, 507, 'nia', 'start', 'rm-line'));
     o.push(L(14, 522, 14, 580, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
@@ -123,6 +123,7 @@
   };
 
   window.buildRoadmap = function buildRoadmap() {
+    buildRoadmap.n = buildRoadmap.n || 0;
     for (const n of NODES) { n.dx = 0; n.dy = 0; n.tx = 0; n.ty = 0; }
     const stage = make('div', 'rm-stage');
     const plate = make('div', 'rm-plate');
@@ -134,10 +135,17 @@
     stage.append(plate);
 
     // live parts
-    const segEls = SEGS.map(() => svg.appendChild(svgEl('line', {})));
+    const segEls = SEGS.map(([, , k]) => svg.appendChild(svgEl('line',
+      k && k.startsWith('sub:') ? { class: 'rm-sub', 'data-g': k.slice(4) } : {})));
+    // aala's hop is drawn out / drawn back through a mask
+    const mid = `rmMask${++buildRoadmap.n}`;
+    const defs = svg.insertBefore(svgEl('defs', {}), svg.firstChild);
+    const mask = defs.appendChild(svgEl('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: -50, y: -50, width: W + 100, height: H + 100 }));
+    const maskPath = mask.appendChild(svgEl('path', { stroke: '#fff', 'stroke-width': 8, fill: 'none' }));
     const dashEls = DASHES.map(([, , k]) => svg.appendChild(svgEl('line', k ? { class: 'rm-dash rm-sub', 'data-g': k } : { class: 'rm-dash' })));
     const curveEls = CURVES.map((f, i) => svg.appendChild(svgEl('path', i === 0 ? { class: 'rm-dash' } : (CURVE_GROUPS[i] ? { class: 'rm-sub', 'data-g': CURVE_GROUPS[i] } : {}))));
-    const arrow = svg.appendChild(svgEl('path', {}));
+    curveEls[0].setAttribute('mask', `url(#${mid})`);
+    const arrow = svg.appendChild(svgEl('path', { class: 'rm-arrow' }));
     const tagEls = TAGS.map(([, , , t, a, cls, k]) => {
       const e = svgEl('text', { 'text-anchor': a });
       const c = [cls, k && 'rm-sub'].filter(Boolean).join(' ');
@@ -147,30 +155,70 @@
       return svg.appendChild(e);
     });
     const btns = {};
+    // fold / unfold second-level marks
+    const held = new Set();
+    const shown = (k, on) => {
+      if (on) held.add(k); else held.delete(k);
+      svg.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
+    };
 
+    // Fold state. sini shows the stretch [A, B] of its length (drawing units);
+    // the two branches grow out of it (KM, KA); aala's hop is drawn to D.
+    const F = { A: 90, B: 90, KM: 0, KA: 0, D: 0 };
+    const ON_SINI = new Set(['snow', 'annih', 'mobius', 'limb', 'sini']);
+    const visible = (id) => {
+      if (ON_SINI.has(id)) return F.B > F.A && N[id].x >= F.A - 0.5 && N[id].x <= F.B + 0.5;
+      if (id === 'moon') return F.KM > 0.98;
+      if (id === 'alpha') return F.KA > 0.98;
+      return true;
+    };
+    const setLine = (e, p, q) => {
+      e.setAttribute('x1', p[0]); e.setAttribute('y1', p[1]); e.setAttribute('x2', q[0]); e.setAttribute('y2', q[1]);
+    };
     const draw = () => {
-      SEGS.forEach(([a, b], i) => {
-        const [x1, y1] = a(), [x2, y2] = b();
+      SEGS.forEach(([a, b, k], i) => {
+        let p = a(), q = b();
         const e = segEls[i];
-        e.setAttribute('x1', x1); e.setAttribute('y1', y1); e.setAttribute('x2', x2); e.setAttribute('y2', y2);
+        if (k === 'sini') {
+          const span = q[0] - p[0] || 1;
+          const t1 = Math.max(0, Math.min(1, (F.A - p[0]) / span));
+          const t2 = Math.max(0, Math.min(1, (F.B - p[0]) / span));
+          if (t2 <= t1) { e.style.display = 'none'; return; }
+          e.style.display = '';
+          [p, q] = [mix(p, q, t1), mix(p, q, t2)];
+        } else if (k === 'moon' || k === 'alpha') {
+          const kk = k === 'moon' ? F.KM : F.KA;
+          if (kk <= 0) { e.style.display = 'none'; return; }
+          e.style.display = '';
+          q = mix(p, q, kk);
+        }
+        setLine(e, p, q);
       });
-      DASHES.forEach(([a, b], i) => {
-        const [x1, y1] = a(), [x2, y2] = b();
-        const e = dashEls[i];
-        e.setAttribute('x1', x1); e.setAttribute('y1', y1); e.setAttribute('x2', x2); e.setAttribute('y2', y2);
-      });
+      DASHES.forEach(([a, b], i) => setLine(dashEls[i], a(), b()));
       CURVES.forEach((f, i) => curveEls[i].setAttribute('d', f()));
+      // aala's hop
+      maskPath.setAttribute('d', curveEls[0].getAttribute('d'));
+      const len = maskPath.getTotalLength();
+      maskPath.setAttribute('stroke-dasharray', `${len} ${len}`);
+      maskPath.setAttribute('stroke-dashoffset', `${len * (1 - F.D)}`);
       const [sx, sy] = at('split');
       arrow.setAttribute('d', `M${sx - 28} ${sy + 2} L${sx - 14} ${sy + 13} L${sx - 30} ${sy + 18}`);
-      TAGS.forEach(([id, dx, dy], i) => {
+      arrow.style.opacity = F.D > 0.97 ? 1 : 0;
+      TAGS.forEach(([id, dx, dy, , , , k], i) => {
         const [x, y] = at(id);
         tagEls[i].setAttribute('x', x + dx); tagEls[i].setAttribute('y', y + dy);
+        if (!k) tagEls[i].style.opacity = visible(id) ? 1 : 0;
       });
       for (const n of NODES) {
         const b = btns[n.id];
         const [x, y] = at(n.id);
         b.style.left = `${(x / W) * 100}%`;
         b.style.top = `${(y / H) * 100}%`;
+        const v = visible(n.id);
+        if (b.classList.contains('is-gone') === v) {
+          b.classList.toggle('is-gone', !v);
+          if (!v && held.has(n.id)) shown(n.id, false);
+        }
       }
     };
 
@@ -185,12 +233,6 @@
     });
     draw();
 
-    // fold / unfold second-level marks
-    const held = new Set();
-    const shown = (k, on) => {
-      if (on) held.add(k); else held.delete(k);
-      svg.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
-    };
     for (const n of NODES) {
       const b = btns[n.id];
       b.addEventListener('pointerenter', () => shown(n.id, true));
@@ -206,10 +248,54 @@
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(pointer: fine)').matches;
-    if (still || !fine) return stage;
 
-    // Lean toward the pointer and let nearby dots drift to it, both eased.
-    let tx = 0, ty = 0, x = 0, y = 0, mx = 50, my = 50, raf = 0, px = null, py = null;
+    // ---- unfolding / folding of the three lines ----
+    // closed -> opening -> open (20 s) -> closing -> closed
+    const S0 = 90, S1 = 820, MOON = 690, ALPHA = 780;
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const cl = (t) => Math.max(0, Math.min(1, t));
+    let mode = 'closed', tp = 0, again = false, timer = 0;
+    const openUp = () => {
+      if (mode === 'closing') { again = true; return; }
+      if (mode !== 'closed') return;
+      mode = 'opening'; tp = 0; kick();
+    };
+    const fold = (dt) => {
+      if (mode === 'opening') {
+        tp += dt;
+        F.A = S0;
+        F.B = S0 + (S1 - S0) * ease(cl(tp / 1.8));
+        if (F.B >= MOON) F.KM = Math.min(1, F.KM + dt / 0.45);
+        if (F.B >= ALPHA) F.KA = Math.min(1, F.KA + dt / 0.45);
+        F.D = ease(cl((tp - 0.2) / 1.2));
+        if (tp >= 1.8 && F.KM >= 1 && F.KA >= 1 && F.D >= 1) {
+          mode = 'open';
+          clearTimeout(timer);
+          timer = setTimeout(() => { mode = 'closing'; tp = 0; kick(); }, 20000);
+        }
+        return true;
+      }
+      if (mode === 'closing') {
+        tp += dt;
+        F.B = S1;
+        let a = S0 + (S1 - S0) * ease(cl(tp / 1.8));
+        if (a >= MOON - 130) F.KM = Math.max(0, F.KM - dt / 0.35);
+        if (a >= ALPHA - 130) F.KA = Math.max(0, F.KA - dt / 0.35);
+        if (F.KM > 0) a = Math.min(a, MOON - 4);   // a branch goes home before the line passes it
+        if (F.KA > 0) a = Math.min(a, ALPHA - 4);
+        F.A = a;
+        F.D = 1 - ease(cl(tp / 0.9));
+        if (F.A >= S1 - 0.5 && F.D <= 0) {
+          mode = 'closed'; F.A = F.B = S0; F.KM = F.KA = 0; F.D = 0;
+          if (again) { again = false; openUp(); }
+        }
+        return true;
+      }
+      return false;
+    };
+
+    // ---- lean toward the pointer, nearby dots drift to it ----
+    let tx = 0, ty = 0, x = 0, y = 0, raf = 0, px = null, py = null, last = 0;
     const aim = () => {
       for (const n of NODES) {
         n.tx = 0; n.ty = 0;
@@ -222,30 +308,47 @@
         }
       }
     };
-    const step = () => {
+    const step = (now) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+      last = now;
       x += (tx - x) * 0.08;
       y += (ty - y) * 0.08;
       plate.style.transform = `rotateX(${(-y * 5).toFixed(3)}deg) rotateY(${(x * 7).toFixed(3)}deg)`;
-      sheen.style.setProperty('--mx', `${mx.toFixed(1)}%`);
-      sheen.style.setProperty('--my', `${my.toFixed(1)}%`);
       let moving = Math.abs(tx - x) + Math.abs(ty - y) > 0.0005;
       for (const n of NODES) {
         n.dx += (n.tx - n.dx) * 0.14;
         n.dy += (n.ty - n.dy) * 0.14;
         if (Math.abs(n.tx - n.dx) + Math.abs(n.ty - n.dy) > 0.02) moving = true;
       }
+      if (fold(dt)) moving = true;
       draw();
-      raf = moving ? requestAnimationFrame(step) : 0;
+      if (moving) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+
+    if (still) {
+      // no motion: show everything at once, fold back after the same 20 s
+      const show = () => {
+        Object.assign(F, { A: S0, B: S1, KM: 1, KA: 1, D: 1 }); draw();
+        clearTimeout(timer);
+        timer = setTimeout(() => { Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0, D: 0 }); draw(); }, 20000);
+      };
+      stage.addEventListener('pointerenter', show);
+      new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && show()), { threshold: 0.4 }).observe(stage);
+      return stage;
+    }
+
+    stage.addEventListener('pointerenter', openUp);
+    if (!fine) {
+      new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && openUp()), { threshold: 0.4 }).observe(stage);
+      return stage;
+    }
     window.addEventListener('pointermove', (e) => {
       if (!stage.isConnected) return;
       const r = stage.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
       tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
       ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      mx = ((e.clientX - r.left) / r.width) * 100;
-      my = ((e.clientY - r.top) / r.height) * 100;
       const f = svg.getBoundingClientRect();
       px = ((e.clientX - f.left) / f.width) * W;
       py = ((e.clientY - f.top) / f.height) * H;
