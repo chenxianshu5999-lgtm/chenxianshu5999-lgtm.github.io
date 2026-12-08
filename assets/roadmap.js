@@ -249,49 +249,61 @@
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(pointer: fine)').matches;
 
-    // ---- unfolding / folding of the three lines ----
+    // ---- unfolding / folding, one machine per line, each with its own zone ----
     // closed -> opening -> open (20 s) -> closing -> closed
     const S0 = 90, S1 = 820, MOON = 690, ALPHA = 780;
     const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     const cl = (t) => Math.max(0, Math.min(1, t));
-    let mode = 'closed', tp = 0, again = false, timer = 0;
-    const openUp = () => {
-      if (mode === 'closing') { again = true; return; }
-      if (mode !== 'closed') return;
-      mode = 'opening'; tp = 0; kick();
+    // zones in drawing units (y): aala above 180, sini 180–440, nia below (nia does not fold)
+    const zoneOf = (yy) => (yy == null ? null : yy < 180 ? 'aala' : yy < 440 ? 'sini' : 'nia');
+    const M = {
+      aala: { mode: 'closed', tp: 0, again: false, timer: 0 },
+      sini: { mode: 'closed', tp: 0, again: false, timer: 0 },
     };
+    const openUp = (k) => {
+      const m = M[k];
+      if (!m) return;
+      if (m.mode === 'closing') { m.again = true; return; }
+      if (m.mode !== 'closed') return;
+      m.mode = 'opening'; m.tp = 0; kick();
+    };
+    const hold = (m) => {
+      m.mode = 'open';
+      clearTimeout(m.timer);
+      m.timer = setTimeout(() => { m.mode = 'closing'; m.tp = 0; kick(); }, 20000);
+    };
+    const settle = (k) => { const m = M[k]; m.mode = 'closed'; if (m.again) { m.again = false; openUp(k); } };
     const fold = (dt) => {
-      if (mode === 'opening') {
-        tp += dt;
+      let busy = false;
+      const a = M.aala, s = M.sini;
+      if (a.mode === 'opening') {
+        a.tp += dt; busy = true;
+        F.D = ease(cl(a.tp / 1.2));
+        if (F.D >= 1) hold(a);
+      } else if (a.mode === 'closing') {
+        a.tp += dt; busy = true;
+        F.D = 1 - ease(cl(a.tp / 0.9));
+        if (F.D <= 0) { F.D = 0; settle('aala'); }
+      }
+      if (s.mode === 'opening') {
+        s.tp += dt; busy = true;
         F.A = S0;
-        F.B = S0 + (S1 - S0) * ease(cl(tp / 1.8));
+        F.B = S0 + (S1 - S0) * ease(cl(s.tp / 1.8));
         if (F.B >= MOON) F.KM = Math.min(1, F.KM + dt / 0.45);
         if (F.B >= ALPHA) F.KA = Math.min(1, F.KA + dt / 0.45);
-        F.D = ease(cl((tp - 0.2) / 1.2));
-        if (tp >= 1.8 && F.KM >= 1 && F.KA >= 1 && F.D >= 1) {
-          mode = 'open';
-          clearTimeout(timer);
-          timer = setTimeout(() => { mode = 'closing'; tp = 0; kick(); }, 20000);
-        }
-        return true;
-      }
-      if (mode === 'closing') {
-        tp += dt;
+        if (s.tp >= 1.8 && F.KM >= 1 && F.KA >= 1) hold(s);
+      } else if (s.mode === 'closing') {
+        s.tp += dt; busy = true;
         F.B = S1;
-        let a = S0 + (S1 - S0) * ease(cl(tp / 1.8));
-        if (a >= MOON - 130) F.KM = Math.max(0, F.KM - dt / 0.35);
-        if (a >= ALPHA - 130) F.KA = Math.max(0, F.KA - dt / 0.35);
-        if (F.KM > 0) a = Math.min(a, MOON - 4);   // a branch goes home before the line passes it
-        if (F.KA > 0) a = Math.min(a, ALPHA - 4);
-        F.A = a;
-        F.D = 1 - ease(cl(tp / 0.9));
-        if (F.A >= S1 - 0.5 && F.D <= 0) {
-          mode = 'closed'; F.A = F.B = S0; F.KM = F.KA = 0; F.D = 0;
-          if (again) { again = false; openUp(); }
-        }
-        return true;
+        let x0 = S0 + (S1 - S0) * ease(cl(s.tp / 1.8));
+        if (x0 >= MOON - 130) F.KM = Math.max(0, F.KM - dt / 0.35);
+        if (x0 >= ALPHA - 130) F.KA = Math.max(0, F.KA - dt / 0.35);
+        if (F.KM > 0) x0 = Math.min(x0, MOON - 4);   // a branch goes home before the line passes it
+        if (F.KA > 0) x0 = Math.min(x0, ALPHA - 4);
+        F.A = x0;
+        if (F.A >= S1 - 0.5) { F.A = F.B = S0; F.KM = F.KA = 0; settle('sini'); }
       }
-      return false;
+      return busy;
     };
 
     // ---- lean toward the pointer, nearby dots drift to it ----
@@ -328,21 +340,32 @@
 
     if (still) {
       // no motion: show everything at once, fold back after the same 20 s
-      const show = () => {
-        Object.assign(F, { A: S0, B: S1, KM: 1, KA: 1, D: 1 }); draw();
-        clearTimeout(timer);
-        timer = setTimeout(() => { Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0, D: 0 }); draw(); }, 20000);
+      const show = (k) => {
+        const m = M[k];
+        if (!m || m.mode === 'open') return;
+        if (k === 'aala') F.D = 1; else Object.assign(F, { A: S0, B: S1, KM: 1, KA: 1 });
+        draw(); m.mode = 'open';
+        m.timer = setTimeout(() => {
+          if (k === 'aala') F.D = 0; else Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0 });
+          draw(); m.mode = 'closed';
+        }, 20000);
       };
-      stage.addEventListener('pointerenter', show);
-      new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && show()), { threshold: 0.4 }).observe(stage);
+      let zone = null;
+      stage.addEventListener('pointermove', (e) => {
+        const f = svg.getBoundingClientRect();
+        const z = zoneOf(((e.clientY - f.top) / f.height) * H);
+        if (z !== zone) { zone = z; show(z); }
+      });
+      stage.addEventListener('pointerleave', () => { zone = null; });
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
 
-    stage.addEventListener('pointerenter', openUp);
     if (!fine) {
-      new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && openUp()), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
+    let zone = null;
     window.addEventListener('pointermove', (e) => {
       if (!stage.isConnected) return;
       const r = stage.getBoundingClientRect();
@@ -352,10 +375,14 @@
       const f = svg.getBoundingClientRect();
       px = ((e.clientX - f.left) / f.width) * W;
       py = ((e.clientY - f.top) / f.height) * H;
+      // entering a line's zone (from outside it) unfolds that line
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      const z = inside ? zoneOf(py) : null;
+      if (z !== zone) { zone = z; if (z) openUp(z); }
       aim();
       kick();
     }, { passive: true });
-    stage.addEventListener('pointerleave', () => { tx = 0; ty = 0; px = py = null; aim(); kick(); });
+    stage.addEventListener('pointerleave', () => { tx = 0; ty = 0; px = py = null; zone = null; aim(); kick(); });
     return stage;
   };
 })();
