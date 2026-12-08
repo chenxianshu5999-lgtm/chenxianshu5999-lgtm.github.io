@@ -157,9 +157,28 @@
     });
     const btns = {};
     const btnHome = new Map();
+    const pin = (k, el) => {
+      if (pinned.has(k)) {
+        pinned.delete(k);
+        if (!(el && el.matches(':hover'))) shown(k, false);
+      } else {
+        shown(k, true);
+        pinned.add(k);
+      }
+      if (el) el.classList.toggle('is-pinned', pinned.has(k));
+    };
+    const unpin = (k) => {
+      if (!pinned.has(k)) return;
+      pinned.delete(k);
+      shown(k, false);
+      const b = btns[k]; if (b) b.classList.remove('is-pinned');
+    };
     // fold / unfold second-level marks
     const held = new Set();
+    // A click pins a group open; it stays until its line folds it away (or a second click).
+    const pinned = new Set();
     const shown = (k, on) => {
+      if (!on && pinned.has(k)) return;
       if (on) held.add(k); else held.delete(k);
       field.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
     };
@@ -219,7 +238,7 @@
         const v = visible(n.id);
         if (b.classList.contains('is-gone') === v) {
           b.classList.toggle('is-gone', !v);
-          if (!v && held.has(n.id)) shown(n.id, false);
+          if (!v) { pinned.delete(n.id); b.classList.remove('is-pinned'); if (held.has(n.id)) shown(n.id, false); }
         }
       }
     };
@@ -229,7 +248,7 @@
       if (n.link) b.href = n.link; else b.type = 'button';
       b.setAttribute('aria-label', n.name);
       // touch: a tap folds / unfolds
-      if (!n.link) b.addEventListener('click', (e) => { e.stopPropagation(); shown(n.id, !held.has(n.id)); });
+      if (!n.link) b.addEventListener('click', (e) => { e.stopPropagation(); pin(n.id, b); });
       btns[n.id] = b;
       btnHome.set(b, n);
     });
@@ -283,6 +302,7 @@
       const k = r.dataset.hit;
       if (k === 'visit') { r.addEventListener('pointerenter', openVisit); return; }
       r.addEventListener('pointerenter', () => shown(k, true));
+      r.addEventListener('click', (e) => { e.stopPropagation(); pin(k, r); });
       r.addEventListener('pointerleave', () => shown(k, false));
     });
 
@@ -323,7 +343,7 @@
       } else if (a.mode === 'closing') {
         a.tp += dt; busy = true;
         F.D = 1 - ease(cl(a.tp / 0.9));
-        if (F.D <= 0) { F.D = 0; settle('aala'); }
+        if (F.D <= 0) { F.D = 0; unpin('aala'); unpin('summer'); settle('aala'); }
       }
       if (s.mode === 'opening') {
         s.tp += dt; busy = true;

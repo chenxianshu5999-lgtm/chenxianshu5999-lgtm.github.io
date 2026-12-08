@@ -440,6 +440,9 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-dot:hover::after, .rm-dot:focus-visible::after { transform: scale(1); opacity: 1; }
 .rm-dot:focus-visible { outline: none; }
 .rm-dot.is-door { cursor: pointer; }
+.rm-dot.is-pinned::after { transform: scale(.75); opacity: 1; }
+.rm-dot:not(.is-door) { cursor: pointer; }
+.rm-svg .rm-hit { cursor: pointer; }
 .rm-dot { transition: opacity .25s; }
 .rm-dot.is-gone { opacity: 0; pointer-events: none; }
 .rm-svg text { transition: opacity .25s; }
