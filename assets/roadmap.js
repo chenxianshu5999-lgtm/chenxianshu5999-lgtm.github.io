@@ -21,7 +21,7 @@
     { id: 'limb',    line: 'sini', x: 600, y: 300, name: '幻肢', note: '一名员工的精神发病录。超文本视觉小说，试玩版。', link: '#phantom-limb' },
     { id: 'moon',    line: 'sini', x: 690, y: 258, name: '月亮' },
     { id: 'alpha',   line: 'sini', x: 780, y: 360, name: 'α-Time' },
-    { id: 'sini',    line: 'sini', x: 820, y: 300, name: 'sini', note: '拉法蒂斯拉法蒂尼。' },
+    { id: 'sini',    line: 'sini', x: 820, y: 300, name: 'sini' },
     { id: 'moonghost', line: 'nia', x: 190, y: 500, name: '月鬼' },
     { id: 'schling', line: 'nia',  x: 470, y: 500, name: '思林伯格' },
   ];
@@ -76,8 +76,7 @@
     // notes (second level)
     ['aala', 12, 34, '短线，可以蹦到别的线上。', 'start', 'rm-small', 'aala'],
     ['limb', 0, 56, '一名员工的精神发病录。超文本视觉小说，试玩版。', 'middle', 'rm-small', 'limb'],
-    ['sini', 14, 24, '拉法蒂斯拉法蒂尼', 'start', 'rm-small', 'sini'],
-  ];
+      ];
 
   // Second-level marks carry a group (g); they stay folded until something of theirs is hovered.
   function staticMarks() {
@@ -89,6 +88,8 @@
     const P = (d, k) => `<path d="${d}"${g(k)}/>`;
     const HIT = (x, y, w, h, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="rm-hit" data-hit="${k}"/>`;
     const o = [];
+    // full names: second level, they come with the line unfolding
+    o.push(T(0, 58, '拉法蒂亚亚斯特拉', 'start', 'rm-small', 'name-aala'), T(0, 278, '拉法蒂斯拉法蒂尼', 'start', 'rm-small', 'name-sini'), T(0, 478, '拉法蒂尼拉法蒂亚', 'start', 'rm-small', 'name-nia'));
     o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
     o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
@@ -363,18 +364,27 @@
     const M = {
       aala: { mode: 'closed', tp: 0, again: false, timer: 0 },
       sini: { mode: 'closed', tp: 0, again: false, timer: 0 },
+      nia: { mode: 'closed', tp: 0, again: false, timer: 0 },   // nia does not fold; only its name comes and goes
     };
+    const nameOn = (k, on) => field.querySelectorAll(`.rm-sub[data-g="name-${k}"]`).forEach((e) => e.classList.toggle('is-on', on));
     const openUp = (k) => {
       const m = M[k];
       if (!m) return;
       if (m.mode === 'closing') { m.again = true; return; }
       if (m.mode !== 'closed') return;
+      nameOn(k, true);
+      if (k === 'nia') { hold(m, 'nia'); return; }
       m.mode = 'opening'; m.tp = 0; kick();
     };
-    const hold = (m) => {
+    const hold = (m, k) => {
       m.mode = 'open';
       clearTimeout(m.timer);
-      m.timer = setTimeout(() => { m.mode = 'closing'; m.tp = 0; kick(); }, OPEN_MS);
+      m.timer = setTimeout(() => {
+        const key = k || Object.keys(M).find((x) => M[x] === m);
+        nameOn(key, false);
+        if (key === 'nia') { m.mode = 'closed'; return; }
+        m.mode = 'closing'; m.tp = 0; kick();
+      }, OPEN_MS);
     };
     const settle = (k) => { const m = M[k]; m.mode = 'closed'; if (m.again) { m.again = false; openUp(k); } };
     const fold = (dt) => {
@@ -457,10 +467,12 @@
       const show = (k) => {
         const m = M[k];
         if (!m || m.mode === 'open') return;
-        if (k === 'aala') F.D = 1; else Object.assign(F, { A: S0, B: S1, KM: 1, KA: 1 });
+        nameOn(k, true);
+        if (k === 'aala') F.D = 1; else if (k === 'sini') Object.assign(F, { A: S0, B: S1, KM: 1, KA: 1 });
         draw(); m.mode = 'open';
         m.timer = setTimeout(() => {
-          if (k === 'aala') F.D = 0; else Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0 });
+          nameOn(k, false);
+          if (k === 'aala') F.D = 0; else if (k === 'sini') Object.assign(F, { A: S0, B: S0, KM: 0, KA: 0 });
           draw(); m.mode = 'closed';
         }, OPEN_MS);
       };
@@ -471,12 +483,12 @@
         if (z !== zone) { zone = z; show(z); }
       });
       stage.addEventListener('pointerleave', () => { zone = null; });
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); show('nia'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
 
     if (!fine) {
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); openUp('nia'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
     let zone = null;
