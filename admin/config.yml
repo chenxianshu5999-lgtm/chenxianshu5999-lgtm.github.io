@@ -225,7 +225,8 @@ collections:
             required: false
             summary: "{{fields.name}} ({{fields.status}})"
             fields:
-              - { name: name, label: 名称, widget: string }
+              - { name: name, label: 名称（大字）, widget: string }
+              - { name: zh, label: "中文名（显示在大字下面，可不填）", widget: string, required: false }
               - { name: status, label: "状态（Registered 已登记未开工 / Under construction 制作中 / Open 已做完 / Closed 不做了）", widget: select, options: [Registered, Under construction, Open, Closed], default: Registered }
               - { name: kind, label: "类别（可不填，如 committee、club）", widget: string, required: false }
               - { name: note, label: 备注, widget: text, required: false }

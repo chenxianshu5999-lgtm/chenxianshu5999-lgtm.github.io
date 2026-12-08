@@ -19,7 +19,8 @@
     },
     {
       "no": "",
-      "name": "伦理委员会",
+      "name": "Filter Committee",
+      "zh": "滤子委员会",
       "kind": "Committee",
       "status": "Registered",
       "note": "管控人工智能、神经转移、基因克隆三大技术，是科学发展的阀门。"
@@ -47,14 +48,16 @@
     },
     {
       "no": "",
-      "name": "再临推算器开发小组",
+      "name": "Extension Engine Development Group",
+      "zh": "延拓推算器开发小组",
       "kind": "Project group",
       "status": "Registered",
-      "note": "再临推算器被用于复现、还原、回忆。并非时空穿梭机。"
+      "note": "延拓推算器被用于复现、还原、回忆。并非时空穿梭机。"
     },
     {
       "no": "",
-      "name": "社会形态自然演变模拟项目",
+      "name": "Ergodic Simulation Project",
+      "zh": "遍历模拟项目",
       "kind": "Project",
       "status": "Registered",
       "note": "社会学部与计算机协会联合打造的科研用电脑软件。"
@@ -141,7 +144,8 @@
     },
     {
       "no": "",
-      "name": "格陵兰岛近海分部",
+      "name": "Geodesic Branch",
+      "zh": "测地线分部",
       "kind": "Branch",
       "status": "Registered",
       "note": "用18年的时间从赤道附近热带海域漂转到格陵兰岛周围。"
@@ -155,21 +159,24 @@
     },
     {
       "no": "",
-      "name": "许莱样本林（Hyle）",
+      "name": "Ω Sample Forest",
+      "zh": "Ω样本林",
       "kind": "Site",
       "status": "Registered",
       "note": "热带雨林气候样本区。院内通称南山。"
     },
     {
       "no": "",
-      "name": "观照塔（Theoria）",
+      "name": "Tangent Space Stations",
+      "zh": "切空间站点",
       "kind": "Site",
       "status": "Registered",
       "note": "莫比斯在世界各处建立的站点，多是围绕世界景色的瞭望塔。"
     },
     {
       "no": "",
-      "name": "逍遥学校（Peripatos）",
+      "name": "Random Walk School",
+      "zh": "随机游走学校",
       "kind": "School",
       "status": "Registered",
       "note": "院内通称自然学校。"
@@ -197,7 +204,8 @@
     },
     {
       "no": "",
-      "name": "梵音咖啡厅（Brahmasvara）",
+      "name": "Harmonic Café",
+      "zh": "调和咖啡",
       "kind": "Café",
       "status": "Registered",
       "note": "东南亚连锁咖啡厅，很受年轻人欢迎。"

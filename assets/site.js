@@ -1287,6 +1287,7 @@ const render = {
         name,
         el('span', 'reg-status', e.status || 'Registered'),
       );
+      if (e.zh) li.append(el('span', 'reg-zh', e.zh));
       const sub = [e.kind, e.note].filter(Boolean).join('. ');
       if (sub) li.append(el('span', 'reg-note', sub));
       list.append(li);
