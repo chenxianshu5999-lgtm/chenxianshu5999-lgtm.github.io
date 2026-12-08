@@ -167,6 +167,48 @@
       }
       if (el) el.classList.toggle('is-pinned', pinned.has(k));
     };
+    // A door (a dot with a link) opens only after being held for HOLD ms; a ring fills meanwhile.
+    // A short press just pins it like any other dot.
+    const HOLD = 5000;
+    const door = (b, n) => {
+      const C = 2 * Math.PI * 17;
+      b.insertAdjacentHTML('beforeend',
+        `<svg class="rm-ring" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="17" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>`);
+      const ring = b.querySelector('circle');
+      let t0 = 0, raf = 0, p = 0, going = false;
+      const paint = () => { ring.setAttribute('stroke-dashoffset', `${C * (1 - p)}`); b.style.setProperty('--hold', p.toFixed(3)); };
+      const tick = (now) => {
+        if (going) {
+          p = Math.min(1, (now - t0) / HOLD);
+          paint();
+          if (p >= 1) { going = false; b.classList.add('is-through'); setTimeout(() => { location.hash = n.link; }, 380); return; }
+        } else {
+          p = Math.max(0, p - 0.06);   // let go: the ring runs back
+          paint();
+          if (p <= 0) { raf = 0; b.classList.remove('is-holding'); return; }
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      const start = (e) => {
+        if (e.button != null && e.button !== 0) return;
+        going = true; t0 = performance.now() - p * HOLD;
+        b.classList.add('is-holding');
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+      const stop = () => { going = false; if (!raf) raf = requestAnimationFrame(tick); };
+      b.addEventListener('pointerdown', (e) => { start(e); try { b.setPointerCapture(e.pointerId); } catch (_) {} });
+      b.addEventListener('pointerup', stop);
+      b.addEventListener('pointercancel', stop);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(e); } });
+      b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') stop(); });
+      let downAt = 0;
+      b.addEventListener('pointerdown', () => { downAt = performance.now(); });
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (performance.now() - downAt < 300) pin(n.id, b);   // a tap pins
+      });
+    };
     const unpin = (k) => {
       if (!pinned.has(k)) return;
       pinned.delete(k);
@@ -249,6 +291,7 @@
       b.setAttribute('aria-label', n.name);
       // touch: a tap folds / unfolds
       if (!n.link) b.addEventListener('click', (e) => { e.stopPropagation(); pin(n.id, b); });
+      else door(b, n);
       btns[n.id] = b;
       btnHome.set(b, n);
     });

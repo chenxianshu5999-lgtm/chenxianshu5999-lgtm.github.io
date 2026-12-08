@@ -440,6 +440,14 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-dot:hover::after, .rm-dot:focus-visible::after { transform: scale(1); opacity: 1; }
 .rm-dot:focus-visible { outline: none; }
 .rm-dot.is-door { cursor: pointer; }
+.rm-dot .rm-ring { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+.rm-dot .rm-ring circle { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0; transition: opacity .2s; }
+.rm-dot.is-holding .rm-ring circle { opacity: 1; }
+.rm-dot.is-holding::before { transform: scale(calc(1 - var(--hold, 0) * .5)); transition: none; }
+.rm-dot.is-holding::after { opacity: 0; }
+.rm-dot.is-through::before { transform: scale(3.2); opacity: 0; transition: transform .38s ease-in, opacity .38s ease-in; }
+.rm-dot.is-through .rm-ring { transform: rotate(-90deg) scale(1.6); opacity: 0; transition: transform .38s ease-in, opacity .38s ease-in; }
+.rm-dot.is-door { touch-action: none; -webkit-touch-callout: none; user-select: none; }
 .rm-dot.is-pinned::after { transform: scale(.75); opacity: 1; }
 .rm-dot:not(.is-door) { cursor: pointer; }
 .rm-svg .rm-hit { cursor: pointer; }
