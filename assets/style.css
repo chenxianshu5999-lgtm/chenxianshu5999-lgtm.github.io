@@ -409,16 +409,70 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 }
 /* roadmap: first screen of the Register; the table comes after a scroll */
 .roadmap { min-height: 100vh; margin-bottom: 64px; }
-.rm-scroll { overflow-x: auto; }
-.rm-svg { display: block; width: 100%; min-width: 720px; max-width: 1100px; height: auto; color: inherit; }
-.rm-svg line, .rm-svg path { stroke: currentColor; stroke-width: 1.5; fill: none; }
-.rm-svg circle { fill: currentColor; }
-.rm-svg .rm-box { fill: none; stroke: currentColor; stroke-width: 1.5; }
-.rm-svg .rm-dash { stroke-dasharray: 3 5; }
-.rm-svg text { fill: currentColor; font-size: 16px; }
-.rm-svg .rm-line { font-size: 24px; font-weight: 700; }
-.rm-svg .rm-legend { font-size: 18px; }
-.rm-svg .rm-v { writing-mode: vertical-rl; font-size: 18px; letter-spacing: 0.15em; }
+.rm-scroll { overflow-x: auto; overflow-y: visible; padding: 24px 8px 40px; }
+.rm-stage { perspective: 1600px; perspective-origin: 50% 40%; min-width: 760px; max-width: 1120px; }
+.rm-plate {
+  position: relative; padding: 48px 56px 44px;
+  transform-style: preserve-3d; will-change: transform;
+  border: 1px solid currentColor;
+  background: linear-gradient(135deg, color-mix(in srgb, currentColor 7%, transparent), transparent 55%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, currentColor 6%, transparent);
+}
+.rm-plate::before { /* the plate's own thickness: a second edge, set back */
+  content: ""; position: absolute; inset: 0; border: 1px solid currentColor; opacity: .25;
+  transform: translateZ(-18px); pointer-events: none;
+}
+.rm-sheen {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(520px circle at var(--mx, 30%) var(--my, 20%), color-mix(in srgb, currentColor 13%, transparent), transparent 60%);
+}
+.rm-field { position: relative; transform: translateZ(22px); transform-style: preserve-3d; }
+.rm-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rm-svg line, .rm-svg path { stroke: currentColor; stroke-width: 1.2; fill: none; }
+.rm-svg .rm-box { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.rm-svg .rm-dash { stroke-dasharray: 2 5; }
+.rm-svg text { fill: currentColor; font-family: "Noto Serif SC", "Songti SC", serif; font-size: 15px; letter-spacing: .04em; }
+.rm-svg .rm-line, .rm-svg .rm-latin, .rm-svg .rm-legend { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.rm-svg .rm-line { font-size: 22px; letter-spacing: .12em; }
+.rm-svg .rm-small { font-size: 13px; }
+.rm-svg .rm-legend { font-size: 17px; letter-spacing: .2em; }
+.rm-svg .rm-v { writing-mode: vertical-rl; font-size: 16px; letter-spacing: .3em; }
+.rm-dot {
+  position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0;
+  border: 0; background: none; cursor: pointer; color: inherit; transform: translateZ(10px);
+}
+.rm-dot::before, .rm-dot::after { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s; }
+.rm-dot::before { width: 8px; height: 8px; margin: -4px; background: currentColor; }
+.rm-dot::after { width: 22px; height: 22px; margin: -11px; border: 1px solid currentColor; transform: scale(.3); opacity: 0; }
+.rm-dot:hover::after, .rm-dot:focus-visible::after { transform: scale(1); opacity: 1; }
+.rm-dot.is-open::before { transform: scale(.6); }
+.rm-dot.is-open::after { transform: scale(1.25); opacity: 1; }
+.rm-dot:focus-visible { outline: none; }
+.rm-card {
+  position: absolute; z-index: 2; width: 240px; margin: 18px 0 0 18px; padding: 14px 16px 16px;
+  border: 1px solid currentColor; background: var(--wall, #000);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transform: translateZ(40px); transform-origin: 0 0;
+  clip-path: inset(0 100% 100% 0); opacity: 0;
+  transition: clip-path .45s cubic-bezier(.2,.8,.2,1), opacity .25s;
+}
+.rm-card::before { /* the stem from the dot */
+  content: ""; position: absolute; left: -18px; top: -18px; width: 18px; height: 18px;
+  background: linear-gradient(to bottom right, transparent calc(50% - .5px), currentColor 50%, transparent calc(50% + .5px));
+}
+.rm-card.is-left { margin-left: -258px; transform-origin: 100% 0; clip-path: inset(0 0 100% 100%); }
+.rm-card.is-left::before { left: auto; right: -18px; transform: scaleX(-1); }
+.rm-card.is-up { margin-top: 0; transform: translate(0, calc(-100% - 18px)) translateZ(40px); clip-path: inset(100% 100% 0 0); }
+.rm-card.is-up::before { top: auto; bottom: -18px; transform: scaleY(-1); }
+.rm-card.is-up.is-left { clip-path: inset(100% 0 0 100%); }
+.rm-card.is-up.is-left::before { transform: scale(-1, -1); }
+.rm-card.is-in { clip-path: inset(0 0 0 0); opacity: 1; }
+.rm-card p { margin: 0; }
+.rm-card-tag { font: 11px/1.4 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .14em; }
+.rm-card-title { margin-top: 6px !important; font: 600 20px/1.3 "Noto Serif SC", "Songti SC", serif; letter-spacing: .04em; }
+.rm-card-note { margin-top: 8px !important; font: 14px/1.7 "Noto Serif SC", "Songti SC", serif; }
+.rm-card-link, .rm-card-link:hover { display: inline-block; margin-top: 10px; font: 12px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .1em; color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
 .reg-tally { margin: -8px 0 28px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .reg { max-width: 860px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .reg-row {
