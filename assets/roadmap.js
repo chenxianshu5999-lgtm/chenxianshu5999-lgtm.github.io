@@ -89,8 +89,8 @@
     const HIT = (x, y, w, h, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="rm-hit" data-hit="${k}"/>`;
     const o = [];
     // full names: second level, they come with the line unfolding
-    o.push(T(0, 58, '拉法蒂亚亚斯特拉', 'start', 'rm-small', 'name-aala'), T(0, 278, '拉法蒂斯拉法蒂尼', 'start', 'rm-small', 'name-sini'), T(0, 478, '拉法蒂尼拉法蒂亚', 'start', 'rm-small', 'name-nia'));
-    o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
+    o.push(T(-28, 110, '拉法蒂亚亚斯特拉', 'start', 'rm-full', 'name-aala'), T(-28, 330, '拉法蒂斯拉法蒂尼', 'start', 'rm-full', 'name-sini'), T(-28, 530, '拉法蒂尼拉法蒂亚', 'start', 'rm-full', 'name-nia'));
+    o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(118, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
     o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
     // Mobius mark: a Cartesian frame, x to the right, y up
@@ -100,7 +100,7 @@
       + '</g>');
     o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small', 'annih'));
     o.push(T(0, 507, 'nia', 'start', 'rm-line'));
-    o.push(L(14, 522, 14, 580, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
+    o.push(L(14, 544, 14, 584, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
     o.push(HIT(-6, 480, 70, 40, 'nia'));
     o.push(T(120, 470, '死言', 'start', '', 'moonghost'));
     o.push(T(556, 484, 'Noe', 'start', 'rm-latin', 'schling'), T(556, 522, 'leng', 'start', 'rm-latin', 'schling'));

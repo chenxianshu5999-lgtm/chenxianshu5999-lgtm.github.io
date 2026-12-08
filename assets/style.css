@@ -425,6 +425,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-svg .rm-line, .rm-svg .rm-latin, .rm-svg .rm-legend { font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .rm-svg .rm-line { font-size: 22px; letter-spacing: .12em; }
 .rm-svg .rm-small { font-size: 13px; }
+.rm-svg .rm-full { font-size: 11.5px; letter-spacing: .02em; }
 .rm-svg .rm-legend { font-size: 17px; letter-spacing: .2em; }
 .rm-svg .rm-v { writing-mode: vertical-rl; font-size: 16px; letter-spacing: .3em; }
 .rm-svg .rm-sub { opacity: 0; transform: translateY(4px); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
