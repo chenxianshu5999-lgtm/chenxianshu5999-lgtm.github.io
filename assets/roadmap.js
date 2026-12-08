@@ -1,6 +1,6 @@
 // Roadmap — first screen of the hidden Register.
 // Drawn after the owner's hand sketch (the lower, refined half is the one that counts).
-// A glass plate that leans a little toward the pointer; every dot opens in place.
+// Three bands (aala / sini / nia), each leaning toward the pointer on its own.
 // Dots near the pointer drift toward it, and the segments tied to them stretch.
 (() => {
   const W = 1000, H = 620;
@@ -129,8 +129,9 @@
     const plate = make('div', 'rm-plate');
     const sheen = make('div', 'rm-sheen');
     const field = make('div', 'rm-field');
-    field.innerHTML = `<svg class="rm-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true" xmlns="${NS}">${staticMarks()}</svg>`;
-    const svg = field.firstChild;
+    const holder = document.createElement('div');
+    holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}">${staticMarks()}</svg>`;
+    const svg = holder.firstChild;   // built here, then dealt out to the three bands
     plate.append(field, sheen);
     stage.append(plate);
 
@@ -155,11 +156,12 @@
       return svg.appendChild(e);
     });
     const btns = {};
+    const btnHome = new Map();
     // fold / unfold second-level marks
     const held = new Set();
     const shown = (k, on) => {
       if (on) held.add(k); else held.delete(k);
-      svg.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
+      field.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
     };
 
     // Fold state. sini shows the stretch [A, B] of its length (drawing units);
@@ -229,9 +231,37 @@
       // touch: a tap folds / unfolds
       if (!n.link) b.addEventListener('click', (e) => { e.stopPropagation(); shown(n.id, !held.has(n.id)); });
       btns[n.id] = b;
-      field.append(b);
+      btnHome.set(b, n);
     });
     draw();
+
+    // ---- split into three bands, each its own layer that leans on its own ----
+    const BANDS = [
+      { k: 'aala', cy: 130, half: 110 },
+      { k: 'sini', cy: 320, half: 120 },
+      { k: 'nia', cy: 535, half: 95 },
+    ];
+    const bandOf = (x0, y0) => ((x0 >= 850 && y0 < 260) || y0 < 180 ? 0 : y0 < 440 ? 1 : 2);
+    const where = (e) => {
+      const t = e.tagName;
+      if (t === 'line') return [+e.getAttribute('x1'), +e.getAttribute('y1')];
+      if (t === 'path') { const m = /M\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(e.getAttribute('d') || ''); return m ? [+m[1], +m[2]] : [0, 0]; }
+      return [+e.getAttribute('x') || 0, +e.getAttribute('y') || 0];
+    };
+    for (const B of BANDS) {
+      B.layer = make('div', 'rm-layer');
+      B.layer.style.transformOrigin = `50% ${(B.cy / H) * 100}%`;
+      B.svg = svgEl('svg', { class: 'rm-svg', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+      B.layer.append(B.svg);
+      field.append(B.layer);
+      B.x = 0; B.y = 0; B.tx = 0; B.ty = 0;
+    }
+    for (const e of Array.from(svg.children)) {
+      if (e.tagName === 'defs') { BANDS[0].svg.append(e); continue; }
+      BANDS[bandOf(...where(e))].svg.append(e);
+    }
+    svg.remove();
+    for (const [b, n] of btnHome) BANDS[bandOf(n.x, n.y)].layer.append(b);
 
     for (const n of NODES) {
       const b = btns[n.id];
@@ -249,7 +279,7 @@
       clearTimeout(visitTimer);
       visitTimer = setTimeout(() => shown('visit', false), 20000 + 450);
     };
-    svg.querySelectorAll('.rm-hit').forEach((r) => {
+    field.querySelectorAll('.rm-hit').forEach((r) => {
       const k = r.dataset.hit;
       if (k === 'visit') { r.addEventListener('pointerenter', openVisit); return; }
       r.addEventListener('pointerenter', () => shown(k, true));
@@ -333,10 +363,20 @@
     const step = (now) => {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
-      x += (tx - x) * 0.08;
-      y += (ty - y) * 0.08;
-      plate.style.transform = `rotateX(${(-y * 5).toFixed(3)}deg) rotateY(${(x * 7).toFixed(3)}deg)`;
-      let moving = Math.abs(tx - x) + Math.abs(ty - y) > 0.0005;
+      let moving = false;
+      for (const B of BANDS) {
+        B.tx = 0; B.ty = 0;
+        if (px != null) {
+          const off = Math.abs(py - B.cy);
+          const w = Math.max(0, 1 - Math.max(0, off - B.half) / 160);   // fades out beyond the band
+          B.tx = Math.max(-1, Math.min(1, (px - W / 2) / (W / 2))) * w;
+          B.ty = Math.max(-1, Math.min(1, (py - B.cy) / (B.half + 60))) * w;
+        }
+        B.x += (B.tx - B.x) * 0.08;
+        B.y += (B.ty - B.y) * 0.08;
+        B.layer.style.transform = `rotateX(${(-B.y * 9).toFixed(3)}deg) rotateY(${(B.x * 9).toFixed(3)}deg)`;
+        if (Math.abs(B.tx - B.x) + Math.abs(B.ty - B.y) > 0.0005) moving = true;
+      }
       for (const n of NODES) {
         n.dx += (n.tx - n.dx) * 0.14;
         n.dy += (n.ty - n.dy) * 0.14;
@@ -362,7 +402,7 @@
       };
       let zone = null;
       stage.addEventListener('pointermove', (e) => {
-        const f = svg.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
         const z = zoneOf(((e.clientY - f.top) / f.height) * H);
         if (z !== zone) { zone = z; show(z); }
       });
@@ -382,7 +422,7 @@
       if (r.bottom < 0 || r.top > innerHeight) return;
       tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
       ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      const f = svg.getBoundingClientRect();
+      const f = field.getBoundingClientRect();
       px = ((e.clientX - f.left) / f.width) * W;
       py = ((e.clientY - f.top) / f.height) * H;
       // entering a line's zone (from outside it) unfolds that line

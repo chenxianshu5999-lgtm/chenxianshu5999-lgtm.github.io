@@ -410,10 +410,13 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 /* roadmap: first screen of the Register; the table comes after a scroll */
 .roadmap { min-height: 100vh; margin-bottom: 64px; }
 .rm-scroll { overflow-x: auto; overflow-y: visible; padding: 24px 8px 40px; }
-.rm-stage { perspective: 1600px; perspective-origin: 50% 40%; min-width: 760px; max-width: 1120px; }
-.rm-plate { position: relative; padding: 48px 56px 44px; transform-style: preserve-3d; will-change: transform; }
+.rm-stage { min-width: 760px; max-width: 1120px; }
+.rm-plate { position: relative; padding: 48px 56px 44px; }
 .rm-sheen { display: none; }
-.rm-field { position: relative; transform: translateZ(22px); transform-style: preserve-3d; }
+.rm-field { position: relative; aspect-ratio: 1000 / 620; perspective: 1400px; }
+.rm-layer { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+.rm-layer .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rm-layer .rm-dot { pointer-events: auto; }
 .rm-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .rm-svg line, .rm-svg path { stroke: currentColor; stroke-width: 1.2; fill: none; }
 .rm-svg .rm-box { fill: none; stroke: currentColor; stroke-width: 1.2; }
@@ -429,7 +432,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-svg .rm-hit { fill: transparent; stroke: none; pointer-events: all; }
 .rm-dot {
   position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0;
-  border: 0; background: none; cursor: default; color: inherit; transform: translateZ(10px); display: block;
+  border: 0; background: none; cursor: default; color: inherit; display: block;
 }
 .rm-dot::before, .rm-dot::after { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s; }
 .rm-dot::before { width: 8px; height: 8px; margin: -4px; background: currentColor; }
