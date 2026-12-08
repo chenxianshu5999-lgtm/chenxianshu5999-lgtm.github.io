@@ -429,6 +429,50 @@ document.addEventListener('click', (e) => {
   for (const o of document.querySelectorAll('.pane-line.is-current')) o.classList.remove('is-current');
 });
 
+
+// Roadmap on top of the Register, after the owner's hand-drawn sketch (lower half
+// of the page is the authoritative one). Plain strokes in currentColor only.
+const ROADMAP_SVG = (() => {
+  const T = (x, y, t, a = 'start', cls = '') => `<text x="${x}" y="${y}" text-anchor="${a}"${cls ? ` class="${cls}"` : ''}>${t}</text>`;
+  const D = (x, y) => `<circle cx="${x}" cy="${y}" r="4"/>`;
+  const L = (x1, y1, x2, y2, dash) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${dash ? ' class="rm-dash"' : ''}/>`;
+  const P = (d, dash) => `<path d="${d}"${dash ? ' class="rm-dash"' : ''}/>`;
+  const o = [];
+  // aala: a short line that can hop onto other lines
+  o.push(T(0, 86, 'aala', 'start', 'rm-line'));
+  o.push(L(90, 80, 400, 80), D(400, 80));
+  o.push(L(280, 80, 280, 52), D(280, 52), T(280, 40, '夏夜', 'middle'));
+  o.push(T(100, 112, '箱盒讨论的形式'));
+  o.push(P('M408 74 C 560 0, 760 10, 864 52', true), P('M852 42 L866 53 L850 58', false));
+  o.push(L(880, 40, 880, 220), D(880, 40), D(880, 220));
+  o.push(T(864, 34, '〈分解〉', 'end'), T(864, 232, '〈天上〉', 'end'));
+  // sini
+  o.push(T(0, 306, 'sini', 'start', 'rm-line'));
+  o.push(L(90, 300, 820, 300), D(820, 300));
+  for (const [x, n] of [[90, '雪山'], [250, '湮灭学概论'], [600, '幻肢']]) o.push(D(x, 300), T(x, 332, n, 'middle'));
+  o.push(D(430, 300), T(430, 284, '莫比斯', 'middle'));
+  o.push(L(394, 236, 466, 236), L(430, 206, 430, 262)); // the Mobius mark
+  o.push(L(690, 300, 690, 258), D(690, 258), T(690, 246, '月亮', 'middle'));
+  o.push(L(780, 300, 780, 360), D(780, 360), T(780, 388, 'α-Time', 'middle'));
+  o.push(L(250, 342, 250, 392, true), T(250, 414, '超长期复原路线', 'middle'));
+  // nia
+  o.push(T(0, 506, 'nia', 'start', 'rm-line'));
+  o.push(L(14, 520, 14, 580, true), T(0, 604, '像个托儿所'));
+  o.push(D(190, 500), P('M150 474 C 170 478, 184 488, 188 496'), T(120, 470, '死言'));
+  o.push(L(202, 500, 236, 500), T(244, 506, '月鬼'), T(190, 538, '石德里泽', 'middle'));
+  o.push(D(470, 500), P('M478 496 C 500 482, 520 478, 548 478'), P('M478 504 C 500 514, 520 516, 548 516'));
+  o.push(T(556, 484, 'Noe'), T(556, 522, 'leng'), T(470, 556, '思林伯格', 'middle'));
+  // visitors
+  o.push('<rect x="640" y="488" width="12" height="12" class="rm-box"/>', T(662, 500, '访客：'));
+  for (const [x, a, b] of [[730, 'K', 'β-Time'], [790, 'R', '幻肢'], [850, 'M9', '语言支']]) {
+    o.push(T(x, 500, a, 'middle'), P(`M${x} 510 c -6 10, 6 16, 0 26`), T(x, 556, b, 'middle'));
+  }
+  // the hill of devices, at hand from anywhere
+  o.push(T(960, 36, '○ □ • △', 'middle', 'rm-legend'));
+  o.push(`<text x="960" y="64" class="rm-v">器件之丘（可以随时取用的超越性工具）</text>`);
+  return `<svg class="rm-svg" viewBox="0 0 1000 620" role="img" aria-label="Roadmap" xmlns="http://www.w3.org/2000/svg">${o.join('')}</svg>`;
+})();
+
 const render = {
   overview(data) {
     const frag = document.createDocumentFragment();
@@ -1264,6 +1308,11 @@ const render = {
   registry(data) {
     const r = data.registry, frag = document.createDocumentFragment();
     const entries = shown(r.entries);
+    const rm = el('section', 'roadmap');
+    const box = el('div', 'rm-scroll');
+    box.innerHTML = ROADMAP_SVG;
+    rm.append(head('Roadmap'), box);
+    frag.append(rm);
     frag.append(head(r.title || 'Mobius: Register of Minor Bodies', r.intro));
     if (!entries.length) {
       frag.append(el('p', 'empty', 'Nothing is registered yet. Add an entry from the admin under Register.'));
