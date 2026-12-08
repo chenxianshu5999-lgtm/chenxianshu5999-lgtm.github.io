@@ -8,21 +8,21 @@
   const REACH = 150;   // how far (in drawing units) a dot feels the pointer
   const PULL = 22;     // the most a dot will travel
 
-  // Clickable dots. note / link may be left empty.
+  // Dots. A note unfolds with the dot's other second-level marks; a link makes the dot a door.
   const NODES = [
     { id: 'summer',  line: 'aala', x: 280, y: 52,  name: '夏夜' },
     { id: 'aala',    line: 'aala', x: 400, y: 80,  name: 'aala', note: '短线，可以蹦到别的线上。' },
     { id: 'split',   line: 'aala', x: 880, y: 40,  name: '分解母虫之夜' },
     { id: 'sky',     line: 'aala', x: 880, y: 220, name: '天上蠕虫馆' },
     { id: 'snow',    line: 'sini', x: 90,  y: 300, name: '雪山' },
-    { id: 'annih',   line: 'sini', x: 250, y: 300, name: '湮灭学概论', note: '往下连着超长期复原路线。' },
+    { id: 'annih',   line: 'sini', x: 250, y: 300, name: '湮灭学概论' },
     { id: 'mobius',  line: 'sini', x: 430, y: 300, name: '莫比斯' },
     { id: 'limb',    line: 'sini', x: 600, y: 300, name: '幻肢', note: '一名员工的精神发病录。超文本视觉小说，试玩版。', link: '#phantom-limb' },
     { id: 'moon',    line: 'sini', x: 690, y: 258, name: '月亮' },
     { id: 'alpha',   line: 'sini', x: 780, y: 360, name: 'α-Time' },
     { id: 'sini',    line: 'sini', x: 820, y: 300, name: 'sini', note: '拉法蒂斯拉法蒂尼。' },
-    { id: 'moonghost', line: 'nia', x: 190, y: 500, name: '月鬼', note: '死言、月鬼、石德里泽。' },
-    { id: 'schling', line: 'nia',  x: 470, y: 500, name: '思林伯格', note: 'Noe、leng。' },
+    { id: 'moonghost', line: 'nia', x: 190, y: 500, name: '月鬼' },
+    { id: 'schling', line: 'nia',  x: 470, y: 500, name: '思林伯格' },
   ];
   const N = Object.fromEntries(NODES.map((n) => [n.id, n]));
   // live position of a dot (rest position + drift)
@@ -72,6 +72,10 @@
     ['moonghost', 54, 6, '月鬼', 'start'],
     ['moonghost', 0, 40, '石德里泽', 'middle', '', 'moonghost'],
     ['schling', 0, 58, '思林伯格', 'middle'],
+    // notes (second level)
+    ['aala', 12, 34, '短线，可以蹦到别的线上。', 'start', 'rm-small', 'aala'],
+    ['limb', 0, 56, '一名员工的精神发病录。超文本视觉小说，试玩版。', 'middle', 'rm-small', 'limb'],
+    ['sini', 14, 24, '拉法蒂斯拉法蒂尼', 'start', 'rm-small', 'sini'],
   ];
 
   // Second-level marks carry a group (g); they stay folded until something of theirs is hovered.
@@ -167,52 +171,15 @@
         const [x, y] = at(n.id);
         b.style.left = `${(x / W) * 100}%`;
         b.style.top = `${(y / H) * 100}%`;
-        if (open && open.btn === b) { open.card.style.left = b.style.left; open.card.style.top = b.style.top; }
       }
     };
 
-    let open = null;
-    const close = () => {
-      if (!open) return;
-      open.btn.classList.remove('is-open');
-      if (!open.btn.matches(':hover')) shown(open.id, false);
-      open.btn.setAttribute('aria-expanded', 'false');
-      const card = open.card;
-      card.classList.remove('is-in');
-      setTimeout(() => card.remove(), 260);
-      open = null;
-    };
-
-    NODES.forEach((n, i) => {
-      const b = make('button', 'rm-dot');
-      b.type = 'button';
+    NODES.forEach((n) => {
+      const b = make(n.link ? 'a' : 'button', 'rm-dot' + (n.link ? ' is-door' : ''));
+      if (n.link) b.href = n.link; else b.type = 'button';
       b.setAttribute('aria-label', n.name);
-      b.setAttribute('aria-expanded', 'false');
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const same = open && open.btn === b;
-        close();
-        if (same) return;
-        const card = make('div', 'rm-card' + (n.x > 640 ? ' is-left' : '') + (n.y > 420 ? ' is-up' : ''));
-        card.style.left = b.style.left;
-        card.style.top = b.style.top;
-        card.append(
-          make('p', 'rm-card-tag', `${n.line.toUpperCase()} / ${String(i + 1).padStart(2, '0')}`),
-          make('p', 'rm-card-title', n.name),
-        );
-        if (n.note) card.append(make('p', 'rm-card-note', n.note));
-        if (n.link) {
-          const a = make('a', 'rm-card-link', 'Enter →');
-          a.href = n.link;
-          card.append(a);
-        }
-        card.addEventListener('click', (ev) => ev.stopPropagation());
-        field.append(card);
-        requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('is-in')));
-        b.classList.add('is-open');
-        b.setAttribute('aria-expanded', 'true');
-        open = { btn: b, card, id: n.id };
-      });
+      // touch: a tap folds / unfolds
+      if (!n.link) b.addEventListener('click', (e) => { e.stopPropagation(); shown(n.id, !held.has(n.id)); });
       btns[n.id] = b;
       field.append(b);
     });
@@ -227,17 +194,15 @@
     for (const n of NODES) {
       const b = btns[n.id];
       b.addEventListener('pointerenter', () => shown(n.id, true));
-      b.addEventListener('pointerleave', () => { if (!(open && open.btn === b)) shown(n.id, false); });
+      b.addEventListener('pointerleave', () => shown(n.id, false));
       b.addEventListener('focus', () => shown(n.id, true));
-      b.addEventListener('blur', () => { if (!(open && open.btn === b)) shown(n.id, false); });
+      b.addEventListener('blur', () => shown(n.id, false));
     }
     svg.querySelectorAll('.rm-hit').forEach((r) => {
       const k = r.dataset.hit;
       r.addEventListener('pointerenter', () => shown(k, true));
       r.addEventListener('pointerleave', () => shown(k, false));
     });
-    stage.addEventListener('click', close);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fine = window.matchMedia('(pointer: fine)').matches;
@@ -248,7 +213,7 @@
     const aim = () => {
       for (const n of NODES) {
         n.tx = 0; n.ty = 0;
-        if (px == null || (open && open.btn === btns[n.id])) continue;
+        if (px == null) continue;
         const vx = px - n.x, vy = py - n.y, d = Math.hypot(vx, vy);
         if (d < REACH && d > 0.01) {
           const k = Math.pow(1 - d / REACH, 2);
