@@ -1287,9 +1287,9 @@ const render = {
         name,
         el('span', 'reg-status', e.status || 'Registered'),
       );
-      if (e.zh) li.append(el('span', 'reg-zh', e.zh));
       const sub = [e.kind, e.note].filter(Boolean).join('. ');
-      if (sub) li.append(el('span', 'reg-note', sub));
+      const line = [e.zh, sub].filter(Boolean).join('  ');
+      if (line) li.append(el('span', 'reg-note', line));
       list.append(li);
     });
     frag.append(list);
