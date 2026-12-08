@@ -429,7 +429,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .rm-svg .rm-legend { font-size: 17px; letter-spacing: .2em; }
 .rm-svg .rm-v { writing-mode: vertical-rl; font-size: 16px; letter-spacing: .3em; }
 .rm-svg .rm-sub { opacity: 0; transform: translateY(4px); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
-.rm-svg .rm-axes line, .rm-svg .rm-axes path { stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.rm-svg .rm-axes line, .rm-svg .rm-axes path { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .rm-svg .rm-axes .rm-tip { fill: currentColor; stroke: none; }
 .rm-svg .rm-axes .rm-logo { stroke-linecap: butt; stroke-linejoin: round; }
 .rm-svg .rm-sub.is-on { opacity: 1; transform: none; }
