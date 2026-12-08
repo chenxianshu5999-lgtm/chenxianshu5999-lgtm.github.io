@@ -93,7 +93,9 @@
     o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
     o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
-    o.push(L(398, 234, 462, 234, false, 'mobius'), L(430, 206, 430, 262, false, 'mobius')); // Mobius mark
+    // Mobius mark: a Cartesian frame, x to the right, y up
+    o.push(L(392, 234, 466, 234, false, 'mobius'), L(430, 200, 430, 262, false, 'mobius'));
+    o.push(P('M459 229 L467 234 L459 239', 'mobius'), P('M425 207 L430 199 L435 207', 'mobius'));
     o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small', 'annih'));
     o.push(T(0, 507, 'nia', 'start', 'rm-line'));
     o.push(L(14, 522, 14, 580, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
