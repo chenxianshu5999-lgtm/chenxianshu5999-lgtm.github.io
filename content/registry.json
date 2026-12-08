@@ -184,21 +184,24 @@
     },
     {
       "no": "",
-      "name": "努斯工坊（Nous）",
+      "name": "Nous Workshop",
+      "zh": "努斯工坊",
       "kind": "Workshop",
       "status": "Registered",
       "note": "院内通称大脑子工坊。"
     },
     {
       "no": "",
-      "name": "画厂",
+      "name": "Painting Works",
+      "zh": "画厂",
       "kind": "Workshop",
       "status": "Registered",
       "note": ""
     },
     {
       "no": "",
-      "name": "四角爬咖啡",
+      "name": "Four-Corner Crawl Café",
+      "zh": "四角爬咖啡",
       "kind": "Café",
       "status": "Registered",
       "note": ""
@@ -213,7 +216,8 @@
     },
     {
       "no": "",
-      "name": "白理生物科技（Albedo）",
+      "name": "Albedo Biotech",
+      "zh": "白理生物科技",
       "kind": "Company",
       "status": "Registered",
       "note": "白理制药。可穿戴智能设备及其自助医疗系统。成员很大一部分是曾经莫比斯的科研工作者。"
@@ -227,7 +231,8 @@
     },
     {
       "no": "",
-      "name": "幻肢（Phantom Limb）",
+      "name": "Phantom Limb",
+      "zh": "幻肢",
       "kind": "Publication",
       "status": "Open",
       "note": "一名员工的精神发病录。超文本视觉小说，试玩版。",
