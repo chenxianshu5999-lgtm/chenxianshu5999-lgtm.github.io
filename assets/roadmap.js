@@ -94,10 +94,8 @@
     o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
     // Mobius mark: a Cartesian frame, x to the right, y up
-    o.push(`<g class="rm-sub rm-axes" data-g="mobius">`
-      + '<line x1="394" y1="234" x2="467.5" y2="234"/><line x1="430" y1="262" x2="430" y2="198.5"/>'
-      + '<path d="M460.5 231.2 L468 234 L460.5 236.8"/><path d="M427.2 205.5 L430 198 L432.8 205.5"/>'
-      + '</g>');
+    // Mobius mark, after the MOBIS logotype: x / y axes with filled tips, two arcs, the name in the first quadrant
+    o.push('<g class="rm-sub rm-axes" data-g="mobius" x="430" y="232"><line x1="345" y1="232" x2="546" y2="232"/><line x1="400" y1="262" x2="400" y2="136"/><polygon class="rm-tip" points="554,232 542,227.5 542,236.5"/><polygon class="rm-tip" points="400,128 395.5,140 404.5,140"/><path d="M380 232 C 386 221, 400 216, 400 192"/><path d="M420 232 C 414 243, 400 248, 400 272"/><path class="rm-logo" d="M410 227V207H423V227M416.5 207V227M428 207H441V227H428ZM446 207H456V217.0H446M446 217.0H459V227H446V207M470.5 207V227M466 207H475M466 227H475M495 207H482V217.0H495V227H482"/></g>');
     o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small', 'annih'));
     o.push(T(0, 507, 'nia', 'start', 'rm-line'));
     o.push(L(14, 544, 14, 584, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
