@@ -240,8 +240,18 @@
       b.addEventListener('focus', () => shown(n.id, true));
       b.addEventListener('blur', () => shown(n.id, false));
     }
+    // Visitors: their own zone. Entering it opens them; they stay open 20 s, then fold.
+    // After folding, leave and come back to open them again.
+    let visitTimer = 0;
+    const openVisit = () => {
+      if (held.has('visit')) return;
+      shown('visit', true);
+      clearTimeout(visitTimer);
+      visitTimer = setTimeout(() => shown('visit', false), 20000 + 450);
+    };
     svg.querySelectorAll('.rm-hit').forEach((r) => {
       const k = r.dataset.hit;
+      if (k === 'visit') { r.addEventListener('pointerenter', openVisit); return; }
       r.addEventListener('pointerenter', () => shown(k, true));
       r.addEventListener('pointerleave', () => shown(k, false));
     });
@@ -357,12 +367,12 @@
         if (z !== zone) { zone = z; show(z); }
       });
       stage.addEventListener('pointerleave', () => { zone = null; });
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
 
     if (!fine) {
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
       return stage;
     }
     let zone = null;
