@@ -48,9 +48,10 @@
     [() => [at('moonghost')[0] + 12, at('moonghost')[1]], fixed(236, 500)],
   ];
   const DASHES = [
-    [() => [at('annih')[0], 344], fixed(250, 392)],
+    [() => [at('annih')[0], 344], fixed(250, 392), 'annih'],
   ];
   // Curves: functions returning a path string.
+  const CURVE_GROUPS = [null, 'moonghost', 'schling', 'schling'];
   const CURVES = [
     () => { const [x, y] = at('aala'); return `M${x + 8} ${y - 6} C 560 0, 760 10, ${at('split')[0] - 16} ${at('split')[1] + 12}`; },
     () => { const [x, y] = at('moonghost'); return `M150 474 C 170 478, ${x - 6} ${y - 12}, ${x - 2} ${y - 4}`; },
@@ -69,31 +70,39 @@
     ['moon', 0, -14, '月亮', 'middle'],
     ['alpha', 0, 30, 'α-Time', 'middle', 'rm-latin'],
     ['moonghost', 54, 6, '月鬼', 'start'],
-    ['moonghost', 0, 40, '石德里泽', 'middle'],
+    ['moonghost', 0, 40, '石德里泽', 'middle', '', 'moonghost'],
     ['schling', 0, 58, '思林伯格', 'middle'],
   ];
 
+  // Second-level marks carry a group (g); they stay folded until something of theirs is hovered.
   function staticMarks() {
-    const T = (x, y, t, a = 'start', cls = '') =>
-      `<text x="${x}" y="${y}" text-anchor="${a}"${cls ? ` class="${cls}"` : ''}>${t}</text>`;
-    const L = (x1, y1, x2, y2, dash) =>
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${dash ? ' class="rm-dash"' : ''}/>`;
-    const P = (d) => `<path d="${d}"/>`;
+    const g = (k) => (k ? ` class="rm-sub" data-g="${k}"` : '');
+    const T = (x, y, t, a = 'start', cls = '', k) =>
+      `<text x="${x}" y="${y}" text-anchor="${a}"${cls ? ` class="${cls}${k ? ' rm-sub' : ''}"` : (k ? ' class="rm-sub"' : '')}${k ? ` data-g="${k}"` : ''}>${t}</text>`;
+    const L = (x1, y1, x2, y2, dash, k) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${dash ? 'rm-dash' : ''}${k ? ' rm-sub' : ''}"${k ? ` data-g="${k}"` : ''}/>`;
+    const P = (d, k) => `<path d="${d}"${g(k)}/>`;
+    const HIT = (x, y, w, h, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="rm-hit" data-hit="${k}"/>`;
     const o = [];
-    o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small'));
+    o.push(T(0, 87, 'aala', 'start', 'rm-line'), T(96, 114, '箱盒讨论的形式', 'start', 'rm-small', 'aala'));
+    o.push(HIT(-6, 60, 90, 40, 'aala'));
     o.push(T(0, 307, 'sini', 'start', 'rm-line'));
     o.push(L(398, 234, 462, 234), L(430, 206, 430, 262)); // Mobius mark
-    o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small'));
+    o.push(T(250, 416, '超长期复原路线', 'middle', 'rm-small', 'annih'));
     o.push(T(0, 507, 'nia', 'start', 'rm-line'));
-    o.push(L(14, 522, 14, 580, true), T(0, 606, '像个托儿所', 'start', 'rm-small'));
-    o.push(T(120, 470, '死言'));
-    o.push(T(556, 484, 'Noe', 'start', 'rm-latin'), T(556, 522, 'leng', 'start', 'rm-latin'));
+    o.push(L(14, 522, 14, 580, true, 'nia'), T(0, 606, '像个托儿所', 'start', 'rm-small', 'nia'));
+    o.push(HIT(-6, 480, 70, 40, 'nia'));
+    o.push(T(120, 470, '死言', 'start', '', 'moonghost'));
+    o.push(T(556, 484, 'Noe', 'start', 'rm-latin', 'schling'), T(556, 522, 'leng', 'start', 'rm-latin', 'schling'));
     o.push('<rect x="640" y="488" width="12" height="12" class="rm-box"/>', T(662, 500, '访客'));
     for (const [x, a, b] of [[730, 'K', 'β-Time'], [790, 'R', '幻肢'], [850, 'M9', '语言支']]) {
-      o.push(T(x, 500, a, 'middle', 'rm-latin'), P(`M${x} 510 c -6 10, 6 16, 0 26`), T(x, 558, b, 'middle'));
+      o.push(T(x, 500, a, 'middle', 'rm-latin', 'visit'), P(`M${x} 510 c -6 10, 6 16, 0 26`, 'visit'), T(x, 558, b, 'middle', '', 'visit'));
     }
-    o.push(T(962, 34, '○ □ • △', 'middle', 'rm-legend'));
-    o.push(`<text x="962" y="62" class="rm-v">器件之丘（可以随时取用的超越性工具）</text>`);
+    o.push(HIT(630, 470, 260, 110, 'visit'));
+    o.push(T(962, 34, '○ □ • △', 'middle', 'rm-legend', 'hill'));
+    o.push(`<text x="962" y="62" class="rm-v">器件之丘</text>`);
+    o.push(`<text x="962" y="150" class="rm-v rm-sub" data-g="hill">（可以随时取用的超越性工具）</text>`);
+    o.push(HIT(935, 50, 55, 110, 'hill'));
     return o.join('');
   }
 
@@ -122,12 +131,14 @@
 
     // live parts
     const segEls = SEGS.map(() => svg.appendChild(svgEl('line', {})));
-    const dashEls = DASHES.map(() => svg.appendChild(svgEl('line', { class: 'rm-dash' })));
-    const curveEls = CURVES.map((f, i) => svg.appendChild(svgEl('path', i === 0 ? { class: 'rm-dash' } : {})));
+    const dashEls = DASHES.map(([, , k]) => svg.appendChild(svgEl('line', k ? { class: 'rm-dash rm-sub', 'data-g': k } : { class: 'rm-dash' })));
+    const curveEls = CURVES.map((f, i) => svg.appendChild(svgEl('path', i === 0 ? { class: 'rm-dash' } : (CURVE_GROUPS[i] ? { class: 'rm-sub', 'data-g': CURVE_GROUPS[i] } : {}))));
     const arrow = svg.appendChild(svgEl('path', {}));
-    const tagEls = TAGS.map(([, , , t, a, cls]) => {
+    const tagEls = TAGS.map(([, , , t, a, cls, k]) => {
       const e = svgEl('text', { 'text-anchor': a });
-      if (cls) e.setAttribute('class', cls);
+      const c = [cls, k && 'rm-sub'].filter(Boolean).join(' ');
+      if (c) e.setAttribute('class', c);
+      if (k) e.setAttribute('data-g', k);
       e.textContent = t;
       return svg.appendChild(e);
     });
@@ -164,6 +175,7 @@
     const close = () => {
       if (!open) return;
       open.btn.classList.remove('is-open');
+      if (!open.btn.matches(':hover')) shown(open.id, false);
       open.btn.setAttribute('aria-expanded', 'false');
       const card = open.card;
       card.classList.remove('is-in');
@@ -199,12 +211,31 @@
         requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('is-in')));
         b.classList.add('is-open');
         b.setAttribute('aria-expanded', 'true');
-        open = { btn: b, card };
+        open = { btn: b, card, id: n.id };
       });
       btns[n.id] = b;
       field.append(b);
     });
     draw();
+
+    // fold / unfold second-level marks
+    const held = new Set();
+    const shown = (k, on) => {
+      if (on) held.add(k); else held.delete(k);
+      svg.querySelectorAll(`.rm-sub[data-g="${k}"]`).forEach((e) => e.classList.toggle('is-on', held.has(k)));
+    };
+    for (const n of NODES) {
+      const b = btns[n.id];
+      b.addEventListener('pointerenter', () => shown(n.id, true));
+      b.addEventListener('pointerleave', () => { if (!(open && open.btn === b)) shown(n.id, false); });
+      b.addEventListener('focus', () => shown(n.id, true));
+      b.addEventListener('blur', () => { if (!(open && open.btn === b)) shown(n.id, false); });
+    }
+    svg.querySelectorAll('.rm-hit').forEach((r) => {
+      const k = r.dataset.hit;
+      r.addEventListener('pointerenter', () => shown(k, true));
+      r.addEventListener('pointerleave', () => shown(k, false));
+    });
     stage.addEventListener('click', close);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
