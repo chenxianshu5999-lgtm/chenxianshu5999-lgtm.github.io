@@ -487,12 +487,12 @@
         if (z !== zone) { zone = z; show(z); }
       });
       stage.addEventListener('pointerleave', () => { zone = null; });
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); show('nia'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show('aala'); show('sini'); show('nia'); openVisit(); } }), { threshold: 0.15 }).observe(stage);
       return stage;
     }
 
     if (!fine) {
-      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); openUp('nia'); openVisit(); } }), { threshold: 0.4 }).observe(stage);
+      new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { openUp('aala'); openUp('sini'); openUp('nia'); openVisit(); } }), { threshold: 0.15 }).observe(stage);
       return stage;
     }
     let zone = null;

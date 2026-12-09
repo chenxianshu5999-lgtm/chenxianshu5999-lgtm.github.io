@@ -1269,7 +1269,27 @@ const render = {
     const rm = el('section', 'roadmap');
     const box = el('div', 'rm-scroll');
     if (window.buildRoadmap) box.append(window.buildRoadmap());
-    rm.append(head('Roadmap'), box);
+    // phones: the sheet is wider than the screen; a track under it shows the part in view, and can be dragged
+    const track = el('div', 'rm-track'), thumb = el('div', 'rm-thumb');
+    track.append(thumb);
+    const sync = () => {
+      const over = box.scrollWidth - box.clientWidth > 4;
+      track.classList.toggle('is-on', over);
+      if (!over) return;
+      thumb.style.left = `${(box.scrollLeft / box.scrollWidth) * 100}%`;
+      thumb.style.width = `${(box.clientWidth / box.scrollWidth) * 100}%`;
+    };
+    box.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    requestAnimationFrame(sync);
+    const seek = (e) => {
+      const r = track.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      box.scrollLeft = f * box.scrollWidth - box.clientWidth / 2;
+    };
+    track.addEventListener('pointerdown', (e) => { seek(e); try { track.setPointerCapture(e.pointerId); } catch (_) {} });
+    track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture && track.hasPointerCapture(e.pointerId)) seek(e); });
+    rm.append(head('Roadmap'), box, track);
     frag.append(rm);
     frag.append(head(r.title || 'Mobius: Register of Minor Bodies', r.intro));
     if (!entries.length) {
