@@ -569,3 +569,51 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 }
 
 #site-title.is-busy { opacity: 0.45; transition: opacity 0.2s; }
+
+/* ---------- walk-in 3D hall (assets/hall3d.js) ---------- */
+.hall3d {
+  --h-bg: #ffffff; --h-ink: #000000;
+  position: fixed; inset: 0; z-index: 1000; background: var(--h-bg); color: var(--h-ink);
+  font-size: 15px; line-height: 1.45; overscroll-behavior: none;
+}
+.hall3d.is-inner { --h-bg: #000000; --h-ink: #ffffff; }
+.hall-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.hall-gl:active { cursor: grabbing; }
+.hall-btn {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--h-ink); cursor: pointer;
+  text-underline-offset: 3px; touch-action: manipulation;
+}
+.hall-btn:hover { text-decoration: underline; }
+.hall-btn:focus-visible { outline: 2px solid var(--h-ink); outline-offset: 3px; }
+.hall-top { position: absolute; top: 16px; left: 18px; display: flex; gap: 22px; align-items: baseline; pointer-events: none; }
+.hall-top > * { pointer-events: auto; }
+.hall-where { font-size: 14px; }
+.hall-map { position: absolute; top: 18px; right: 18px; cursor: pointer; touch-action: manipulation; }
+.hall-nav {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 26px; align-items: baseline;
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--h-bg); border-top: 1px solid var(--h-ink);
+}
+.hall-count { font-size: 13px; min-width: 6em; text-align: center; }
+.hall-info {
+  position: absolute; left: 0; right: 0; bottom: calc(47px + env(safe-area-inset-bottom)); max-height: 32vh; overflow: auto;
+  padding: 14px 22px 16px; background: var(--h-bg); border-top: 1px solid var(--h-ink);
+}
+.hall-info > * { max-width: 680px; margin-left: auto; margin-right: auto; }
+.hall-title { font-size: 17px; font-weight: 400; margin: 0 auto 6px; }
+.hall-title.is-knock { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.hall-fields { display: grid; grid-template-columns: max-content 1fr; column-gap: 16px; font-size: 14px; margin: 0 auto; }
+.hall-fields dt, .hall-fields dd { margin: 0; padding: 1px 0; }
+.hall-text { margin-top: 10px; font-size: 15px; }
+.hall-text a { color: var(--h-ink); }
+.hall-hint {
+  position: absolute; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 36px); margin: 0; padding: 8px 12px; font-size: 13px; text-align: center;
+  background: var(--h-bg); border: 1px solid var(--h-ink); pointer-events: none; transition: opacity 0.6s;
+}
+.hall-hint.is-gone { opacity: 0; }
+.hall3d.has-info .hall-hint { display: none; }
+@media (max-width: 600px) {
+  .hall-top { top: 12px; left: 14px; flex-direction: column; gap: 4px; }
+  .hall-map { top: 14px; right: 14px; }
+  .hall-nav { gap: 18px; }
+}

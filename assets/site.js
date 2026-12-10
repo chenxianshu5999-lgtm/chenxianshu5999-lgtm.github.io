@@ -480,6 +480,21 @@ const render = {
       b.setAttribute('aria-pressed', String(m === 'none'));
       modeBtns[m] = b; folds.append(b);
     });
+    // Walk in: the same works hung at their real sizes in a 3D hall.
+    folds.append(el('span', 'fold-sep', ' – '));
+    const walk = el('button', 'fold-toggle walk-in', 'Walk in');
+    walk.type = 'button';
+    walk.addEventListener('click', async () => {
+      if (walk.dataset.busy) return;
+      walk.dataset.busy = '1';
+      try {
+        const { openHall } = await import('./hall3d.js?v=2612102010');
+        await openHall({ works, categories: data.gallery.categories && data.gallery.categories.length ? data.gallery.categories : CATEGORIES, inner, md, onClose: () => walk.focus({ preventScroll: true }) });
+      } catch (err) {
+        console.error(err);
+      } finally { delete walk.dataset.busy; }
+    });
+    folds.append(walk);
     gh.append(folds);
     const gt = gh.querySelector('.view-title');
     gt.classList.add('is-knock');
@@ -689,7 +704,7 @@ const render = {
     };
     folds.addEventListener('click', (e) => {
       const b = e.target.closest('.fold-toggle');
-      if (!b || b.dataset.mode === mode) return;
+      if (!b || !b.dataset.mode || b.dataset.mode === mode) return;
       setMode(b.dataset.mode);
       if (mode !== 'none') gh.scrollIntoView({ block: 'start' });
     });
