@@ -1,5 +1,20 @@
 {
-  "cards": [],
+  "cards": [
+    {
+      "id": "mxhvni7u1p3t",
+      "text": "多元函数偏导计算",
+      "x": 33,
+      "y": 186,
+      "state": 2
+    },
+    {
+      "id": "mxhzy1m060qf",
+      "text": "多元函数求全微分",
+      "x": 33,
+      "y": 228,
+      "state": 0
+    }
+  ],
   "links": [],
-  "updated": 0
+  "updated": 1796933854833
 }
