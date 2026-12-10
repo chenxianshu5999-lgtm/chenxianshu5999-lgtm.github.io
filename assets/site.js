@@ -6,6 +6,7 @@ const VIEWS = [
   { id: 'gallery', label: 'Gallery' },
   { id: 'books', label: 'Books' },
   { id: 'shop', label: 'Shop' },
+  { id: 'study', label: '学习板' },
   { id: 'screening', label: 'Screening Room' },
 ];
 
@@ -758,6 +759,8 @@ const render = {
     return frag;
   },
 
+  study(data) { return window.StudyBoard ? StudyBoard.render(data) : el('p', 'empty', 'The study board could not load.'); },
+
   shop(data) {
     const sh = data.shop, frag = document.createDocumentFragment();
     const items = shown(sh.items);
@@ -1415,7 +1418,7 @@ function startPlayer(music) {
 }
 
 (async () => {
-  const names = ['settings', 'menu', 'home', 'gallery', 'books', 'shop', 'screening', 'demo', 'music', 'registry', 'readers', 't0', 'telescope'];
+  const names = ['settings', 'menu', 'home', 'gallery', 'books', 'shop', 'screening', 'demo', 'music', 'registry', 'readers', 't0', 'telescope', 'study'];
   const loaded = await Promise.all(names.map(load));
   const data = Object.fromEntries(names.map((n, i) => [n, loaded[i] || {}]));
   const s = data.settings;
@@ -1429,6 +1432,7 @@ function startPlayer(music) {
     gallery: shown(data.gallery.works).filter((w) => !w.inner).length,
     books: shown(data.books.items).length,
     shop: shown(data.shop.items).length,
+    study: window.StudyBoard ? StudyBoard.count(data) : 0,
     screening: shown(data.screening.films).length,
   };
   const nav = document.getElementById('site-nav');
