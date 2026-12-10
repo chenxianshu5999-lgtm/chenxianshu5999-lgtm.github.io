@@ -853,7 +853,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     e.preventDefault();
     if (held) return;
     glide = null; reading = null; if (focus) setFocus(null); quiet();
-    move(-e.deltaY * 0.004, 0);
+    move(-e.deltaY * 0.005, 0);
   }, { passive: false });
   function move(fwd, side) {
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
@@ -943,7 +943,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     if (keys.size) {
-      const sp = 2.2 * dt, turn = 1.8 * dt;
+      const sp = 2.8 * dt, turn = 2.0 * dt;
       if (keys.has('arrowleft')) yaw += turn;
       if (keys.has('arrowright')) yaw -= turn;
       move((keys.has('w') || keys.has('arrowup') ? sp : 0) - (keys.has('s') || keys.has('arrowdown') ? sp : 0),
@@ -952,7 +952,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     if (glide) {
       const g = glide;
       g.t += dt;
-      const speed = Math.min(2.6, 0.5 + g.left * 1.6) * Math.min(1, 0.35 + g.t * 1.6);
+      const speed = Math.min(3.3, 0.6 + g.left * 2.0) * Math.min(1, 0.4 + g.t * 2.0);
       let adv = speed * dt;
       while (adv > 0 && g.i < g.pts.length) {
         const [tx, tz] = g.pts[g.i];
