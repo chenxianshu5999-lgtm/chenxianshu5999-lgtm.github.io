@@ -18,7 +18,12 @@
 
 import * as THREE from './vendor/three.module.min.js';
 
-const EYE = 1.6;          // eye height
+// The whole hall is built at real size and then shown a little larger than
+// life (rooms, paintings, furniture alike), with your eye kept at 1.6 m, so
+// everything reads bigger on a screen. Inside the code, positions stay in
+// real-size metres.
+const SCALE = 1.15;
+const EYE = 1.6 / SCALE;  // eye height, in real-size metres
 const CENTRE = 1.45;      // hanging centre line
 const DOOR_W = 1.5, DOOR_H = 2.3, DOOR_OFF = 0.7; // door width, height, distance from the south corner
 const WALL_T = 0.24;      // wall thickness between rooms
@@ -242,6 +247,9 @@ export async function openHall({ works, inner = false, md, onClose }) {
   root.append(canvas);
 
   const scene = new THREE.Scene();
+  const world = new THREE.Group();
+  world.scale.setScalar(SCALE);
+  scene.add(world);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   camera.rotation.order = 'YXZ';
   const disposables = [];
@@ -286,7 +294,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     g.computeVertexNormals();
     keep(g, mat);
     const m = new THREE.Mesh(g, mat);
-    scene.add(m);
+    world.add(m);
     return m;
   };
   const scaled = (t) => { t.repeat.set(1 / t.userData.metres, 1 / t.userData.metres); t.anisotropy = 8; return keep(t); };
@@ -304,20 +312,20 @@ export async function openHall({ works, inner = false, md, onClose }) {
     if (r.vestibule || r.W < 7 || r.L < 7) continue;
     const bw = 1.8, bd = 0.46, bh = 0.44, cx = r.x0 + r.L / 2, cz = r.zN + r.W * 0.55;
     const seat = new THREE.Mesh(keep(new THREE.BoxGeometry(bw, 0.1, bd)), benchMat);
-    seat.position.set(cx, bh - 0.05, cz); scene.add(seat); solids.push(seat);
+    seat.position.set(cx, bh - 0.05, cz); world.add(seat); solids.push(seat);
     const legGeo = keep(new THREE.BoxGeometry(0.06, bh - 0.1, bd - 0.08));
-    for (const dx of [-bw / 2 + 0.14, bw / 2 - 0.14]) { const l = new THREE.Mesh(legGeo, legMat); l.position.set(cx + dx, (bh - 0.1) / 2, cz); scene.add(l); }
+    for (const dx of [-bw / 2 + 0.14, bw / 2 - 0.14]) { const l = new THREE.Mesh(legGeo, legMat); l.position.set(cx + dx, (bh - 0.1) / 2, cz); world.add(l); }
     benches.push({ xa: cx - bw / 2 - 0.25, xb: cx + bw / 2 + 0.25, za: cz - bd / 2 - 0.25, zb: cz + bd / 2 + 0.25 });
   }
 
   // ---------- light ----------
-  scene.add(new THREE.HemisphereLight(look.hemi[0], look.hemi[1], look.hemi[2]));
+  world.add(new THREE.HemisphereLight(look.hemi[0], look.hemi[1], look.hemi[2]));
   // A soft general wash from the ceiling of each room.
   for (const r of rooms) {
     for (const fx of r.vestibule ? [0.5] : [0.25, 0.75]) {
-      const p = new THREE.PointLight(0xfff2e0, (inner ? 3 : 7) * (r.vestibule ? 0.6 : 1), 0, 2);
+      const p = new THREE.PointLight(0xfff2e0, (inner ? 3 : 7) * (r.vestibule ? 0.6 : 1) * SCALE * SCALE, 0, 2);
       p.position.set(r.x0 + r.L * fx, r.H - 0.4, r.zN / 2);
-      scene.add(p);
+      world.add(p);
     }
   }
 
@@ -353,7 +361,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
   const onWall = (m, x2, y2, z2, n, off = 0.003) => {
     m.position.set(x2 + n[0] * off, y2, z2 + n[2] * off);
     m.rotation.y = Math.atan2(n[0], n[2]);
-    scene.add(m);
+    world.add(m);
     return m;
   };
   function labelFor(it) {
@@ -395,7 +403,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
         const mesh = makePainting(it);
         mesh.position.set(px + d.n[0] * it.depth / 2, it.cy, pz + d.n[2] * it.depth / 2);
         mesh.rotation.y = Math.atan2(d.n[0], d.n[2]);
-        scene.add(mesh);
+        world.add(mesh);
         // Soft shadow below and behind the canvas.
         const sh = new THREE.Mesh(keep(new THREE.PlaneGeometry(it.w / 0.8 + 0.04, it.h / 0.8 + 0.04)),
           keep(new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, transparent: true, opacity: inner ? 0.55 : 0.32, depthWrite: false })));
@@ -408,15 +416,15 @@ export async function openHall({ works, inner = false, md, onClose }) {
         // Track spotlight aimed at the painting.
         const fx = px + d.n[0] * offTrack, fz = pz + d.n[2] * offTrack, fy = r.H - 0.17;
         const dist = Math.hypot(offTrack, fy - it.cy);
-        const spot = new THREE.SpotLight(0xffecd6, (inner ? 20 : 13) * Math.max(1, dist * dist / 4.4), 0,
+        const spot = new THREE.SpotLight(0xffecd6, (inner ? 20 : 13) * Math.max(1, dist * dist / 4.4) * SCALE * SCALE, 0,
           Math.min(0.8, Math.atan((Math.max(it.w, it.h) * 0.66 + 0.2) / dist)), 0.9, 2);
         spot.position.set(fx, fy, fz);
         spot.target.position.set(px, it.cy, pz);
-        scene.add(spot, spot.target);
+        world.add(spot, spot.target);
         const head = new THREE.Mesh(fixtureGeo, fixtureMat);
-        head.position.set(fx, fy, fz); head.lookAt(px, it.cy, pz); scene.add(head);
+        head.position.set(fx, fy, fz); head.lookAt(px, it.cy, pz); world.add(head);
         const stem = new THREE.Mesh(stemGeo, fixtureMat);
-        stem.position.set(fx, r.H - 0.07, fz); scene.add(stem);
+        stem.position.set(fx, r.H - 0.07, fz); world.add(stem);
         along.push([fx, fz]);
         const stop = { it, room: r, mesh, centre: [px, it.cy, pz], n: d.n, wallDepth: d.depth, index: stops.length, shadow: sh, shadowOpacity, home: { p: mesh.position.clone(), ry: mesh.rotation.y } };
         mesh.userData.stop = stop;
@@ -430,7 +438,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
       const ext = 0.4, len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) + ext * 2;
       const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(d.dir[0] ? len : 0.035, 0.03, d.dir[0] ? 0.035 : len)), fixtureMat);
       rail.position.set((a0[0] + a1[0]) / 2, r.H - 0.015, (a0[1] + a1[1]) / 2);
-      scene.add(rail);
+      world.add(rail);
     });
   }
   function makePainting(it) {
@@ -843,7 +851,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
       if (st.it.back) { if (focus === st && !glide) lift(st); else focusStop(st, () => lift(st)); return; }
       focusStop(st); return;
     }
-    const p = hit.point;
+    const p = hit.point.clone().divideScalar(SCALE);
     if (hit.object === floorMesh) { walkTo(p.x, p.z); return; }
     // A wall or bench: walk to just in front of it.
     const d = ray.ray.direction, h = Math.hypot(d.x, d.z) || 1;
@@ -979,7 +987,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     shift = damp(shift, wantShift, 6, dt);
     if (held) holdFrame(dt);
     if (!glide && !reading) pos.y = damp(pos.y, EYE, 5, dt);
-    camera.position.copy(pos);
+    camera.position.copy(pos).multiplyScalar(SCALE);
     camera.rotation.set(pitch, yaw, 0);
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9] = shift;
