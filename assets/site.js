@@ -488,7 +488,7 @@ const render = {
       if (walk.dataset.busy) return;
       walk.dataset.busy = '1';
       try {
-        const { openHall } = await import('./hall3d.js?v=2612102100');
+        const { openHall } = await import('./hall3d.js?v=2612102200');
         await openHall({ works: works.filter((w) => w.category === 'Oil'), inner, md, onClose: () => walk.focus({ preventScroll: true }) });
       } catch (err) {
         console.error(err);
