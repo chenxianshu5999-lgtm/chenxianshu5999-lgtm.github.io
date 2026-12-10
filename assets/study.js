@@ -92,15 +92,38 @@
     wrap.append(tools);
     // The input sits under the board, where you are looking when you add.
     wrap.append(scroller, form, bar);
-    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%.');
+    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%. ⌘/Ctrl + Z undoes, ⌘/Ctrl + Shift + Z redoes.');
     wrap.append(help);
 
     const nodes = new Map();
     const byId = (id) => board.cards.find((c) => c.id === id);
 
+    // Undo / redo: every saved change is a step (up to 200).
+    const snap = () => JSON.stringify({ cards: board.cards, links: board.links });
+    let hist = [snap()], hi = 0;
+    function record() {
+      const s2 = snap();
+      if (s2 === hist[hi]) return;
+      hist = hist.slice(0, hi + 1);
+      hist.push(s2);
+      if (hist.length > 200) hist.shift();
+      hi = hist.length - 1;
+    }
+    function restore(i) {
+      if (i < 0 || i >= hist.length) return;
+      hi = i;
+      const o = JSON.parse(hist[i]);
+      board.cards = o.cards; board.links = o.links;
+      selected = null;
+      build();
+      write(DRAFT, dirty() ? board : null);
+      drawBar(); syncCount();
+    }
+
     // ---------- saving ----------
     const dirty = () => JSON.stringify({ c: board.cards, l: board.links }) !== JSON.stringify({ c: base.cards, l: base.links });
     function save() {
+      record();
       write(DRAFT, dirty() ? board : null);
       drawBar();
       syncCount();
@@ -119,7 +142,7 @@
       pub.addEventListener('click', publish);
       const dis = el('button', 'study-link', 'Discard'); dis.type = 'button';
       dis.addEventListener('click', () => {
-        board = clean(base); selected = null; write(DRAFT, null); build(); drawBar(); syncCount();
+        board = clean(base); selected = null; write(DRAFT, null); build(); drawBar(); syncCount(); record();
       });
       bar.append(pub, el('span', 'study-sep', ' – '), dis);
     }
@@ -434,8 +457,16 @@
     zIn.addEventListener('click', () => setZoom(zoom * 1.25));
     zVal.addEventListener('click', () => setZoom(1));
     document.addEventListener('keydown', (e) => {
-      if (!wrap.isConnected || !selected) return;
+      if (!wrap.isConnected) return;
+      // While typing, the text box keeps its own undo.
       if (document.activeElement && (document.activeElement.isContentEditable || /input|textarea/i.test(document.activeElement.tagName))) return;
+      const k = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y')) {
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) restore(hi + 1); else restore(hi - 1);
+        return;
+      }
+      if (!selected) return;
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(selected); }
     });
 
