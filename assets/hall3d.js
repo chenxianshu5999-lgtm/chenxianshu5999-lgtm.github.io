@@ -1,30 +1,30 @@
-// Walk-in 3D gallery. Opened from the Gallery page ("Walk in"). Loaded only
-// when asked for, so the normal gallery stays light.
+// Walk-in 3D gallery for the oil paintings. Opened from the Gallery page
+// ("Walk in"); loaded only when asked for, so the normal gallery stays light.
 //
-// Scale: one unit is one metre. Every picture hangs at its real size, worked
-// out from the Size field (F/P/M/S canvas numbers, "a × b cm", or common paper
-// sizes). Works with no size get a stand-in size per category (see DEFAULT_LONG)
-// and the label leaves the size out, as the gallery does.
+// Scale: one unit is one metre. Every painting hangs at its real size, worked
+// out from the Size field (F/P/M/S canvas numbers, or "a × b cm"). A painting
+// with no size hangs as an F30 for now, and its label leaves the size out.
 //
-// Layout and route: a vestibule, then one room per category in the gallery's
-// order (a category too long for one room continues in a second). Each room is
-// entered at the south end of its west wall and left at the south end of its
-// east wall. Works run clockwise: up the west wall, along the north wall, down
-// the east wall to the exit, so the visit reads left to right and ends at the
-// door to the next room. The south wall carries the room's title.
+// The rooms follow a small contemporary gallery: warm white plaster walls with
+// a shadow gap at the floor, a pale oak floor, a white ceiling with black
+// track lights, one warm spotlight per painting, a leather bench in the middle.
+// The inner hall is the same room in charcoal on dark concrete.
 //
-// Pure black and white, like the rest of the site: unlit white rooms drawn with
-// black lines (the inner hall inverts them). Pictures have no frames.
+// Route: a small entrance, then the room(s). You enter at the south end of the
+// west wall and the paintings run clockwise (west, north, east, then south
+// wall), so the visit reads left to right and ends back by the door. A longer
+// run continues into a second room through a door at the south end of the
+// east wall.
 
 import * as THREE from './vendor/three.module.min.js';
 
 const EYE = 1.6;          // eye height
 const CENTRE = 1.45;      // hanging centre line
-const DOOR_W = 1.6, DOOR_H = 2.6, DOOR_OFF = 0.7; // door width, height, distance from the south corner
+const DOOR_W = 1.5, DOOR_H = 2.3, DOOR_OFF = 0.7; // door width, height, distance from the south corner
 const WALL_T = 0.24;      // wall thickness between rooms
-const CORNER = 0.9;       // nothing hangs closer than this to a corner
+const CORNER = 0.8;       // nothing hangs closer than this to a corner
 const NEAR_DOOR = 0.5;    // ... or to a door
-const LABEL_W = 0.15, LABEL_H = 0.094, LABEL_GAP = 0.1;
+const LABEL_W = 0.13, LABEL_H = 0.08, LABEL_GAP = 0.12;
 const FONT = '"Atkinson Hyperlegible", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
 
 // Japanese canvas standards, long × short side in cm.
@@ -38,7 +38,7 @@ const PAPER = [
   [/B2/i, 72.8], [/B3/i, 51.5], [/B4/i, 36.4], [/B5/i, 25.7], [/四つ切|四开/, 54.2], [/八つ切|八开/, 38.2],
 ];
 // Stand-in long side (cm) for works with no size, by category.
-const DEFAULT_LONG = { Oil: 72.7, Illustration: 42, Training: 54.2, Draft: 29.7, Concept: 29.7 };
+const DEFAULT_LONG = { Oil: 91, Illustration: 42, Training: 54.2, Draft: 29.7, Concept: 29.7 };
 
 // Size field -> long side in metres, or null.
 function longSide(size) {
@@ -70,60 +70,119 @@ function dims(w) {
 const yawOf = (dx, dz) => Math.atan2(-dx, -dz);
 const ROMAN = ['', ' I', ' II', ' III', ' IV', ' V', ' VI'];
 
-export async function openHall({ works, categories, inner = false, md, onClose }) {
-  try { await document.fonts.load(`400 40px ${FONT}`); } catch { /* fall back to system fonts */ }
-  const ink = inner ? '#ffffff' : '#000000', paperCol = inner ? '#000000' : '#ffffff';
-  const C = { bg: new THREE.Color(paperCol), line: new THREE.Color(ink) };
+// ---------- procedural surfaces ----------
+const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+function canvasTex(w, h, draw, repeatM) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.userData.metres = repeatM; // one tile covers this many metres
+  return t;
+}
+// Painted plaster: an even colour with faint mottling and fine grain.
+function plaster(base, amp) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const r = rnd(7);
+    for (let i = 0; i < 60; i++) {
+      const x = r() * w, y = r() * h, rad = 40 + r() * 120;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      const a = (r() - 0.5) * amp * 0.004;
+      gr.addColorStop(0, a > 0 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${-a})`);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.save(); g.translate(dx, dy); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); g.restore(); }
+    }
+    const img = g.getImageData(0, 0, w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * amp * 0.8; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+    g.putImageData(img, 0, 0);
+  }, 2.5);
+}
+// Oak boards, 18 cm wide, running along the rooms.
+function oak() {
+  return canvasTex(1024, 1024, (g, w, h) => {
+    const r = rnd(11), boards = 12, bh = h / boards; // 12 boards = 2.16 m
+    for (let b = 0; b < boards; b++) {
+      let x = -r() * w;
+      while (x < w) {
+        const len = w * (0.45 + r() * 0.6);
+        const tone = r();
+        const c = [214 + tone * 20 - 8, 184 + tone * 18 - 6, 146 + tone * 16 - 4].map(Math.round);
+        g.fillStyle = `rgb(${c})`;
+        g.fillRect(x, b * bh, len, bh);
+        // grain
+        for (let k = 0; k < 26; k++) {
+          const y0 = b * bh + r() * bh, amp2 = 1 + r() * 3, ph = r() * 6, fr = 0.004 + r() * 0.01;
+          g.strokeStyle = `rgba(${r() < 0.5 ? '120,84,48' : '230,205,170'},${0.08 + r() * 0.12})`;
+          g.lineWidth = 0.6 + r() * 1.4;
+          g.beginPath();
+          for (let xx = Math.max(0, x); xx < Math.min(w, x + len); xx += 8) {
+            const yy = y0 + Math.sin(xx * fr + ph) * amp2;
+            if (xx === Math.max(0, x)) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+          }
+          g.stroke();
+        }
+        g.fillStyle = 'rgba(70,45,25,0.55)'; g.fillRect(x, b * bh, 1.5, bh); // board end
+        x += len;
+      }
+      g.fillStyle = 'rgba(70,45,25,0.5)'; g.fillRect(0, b * bh, w, 1.5); // seam
+    }
+    // tile the board ends across the wrap
+  }, 2.16);
+}
+// Polished concrete for the inner hall.
+function concrete() {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#56524d'; g.fillRect(0, 0, w, h);
+    const r = rnd(5);
+    for (let i = 0; i < 220; i++) {
+      const x = r() * w, y = r() * h, rad = 20 + r() * 120, a = (r() - 0.5) * 0.12;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, a > 0 ? `rgba(255,250,240,${a})` : `rgba(0,0,0,${-a})`);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    const img = g.getImageData(0, 0, w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+    g.putImageData(img, 0, 0);
+  }, 3);
+}
+// Soft shadow a painting casts on the wall (rectangle fills the middle 80%).
+function shadowTex() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.filter = 'blur(9px)';
+  g.fillStyle = '#000'; g.fillRect(26, 26, 204, 204);
+  const t = new THREE.CanvasTexture(cv);
+  return t;
+}
+
+export async function openHall({ works, inner = false, md, onClose }) {
+  try { await document.fonts.load(`400 40px ${FONT}`); } catch { /* system fonts */ }
+  const ink = inner ? '#ffffff' : '#000000'; // interface only
+  const look = inner
+    ? { wall: plaster('#34322f', 7), floor: concrete(), floorRough: 0.42, ceil: '#1d1c1b', gap: '#0c0c0c', bench: '#121212', track: '#0b0b0b', vinyl: '#d9d5ce', card: '#34322f', cardInk: '#ddd9d2', side: '#2a2724', hemi: [0xbdb8b0, 0x55504a, 0.9] }
+    : { wall: plaster('#efede8', 5), floor: oak(), floorRough: 0.5, ceil: '#f6f5f2', gap: '#2a2725', bench: '#2c2a28', track: '#151515', vinyl: '#3a3835', card: '#fbfaf6', cardInk: '#2b2927', side: '#e6dfd2', hemi: [0xfffaf3, 0xe4ddd2, 2.1] };
 
   // ---------- plan ----------
-  const order = [...categories];
-  for (const w of works) if (!order.includes(w.category)) order.push(w.category);
-  const groups = order.map((c) => ({ label: c || 'Other', works: works.filter((w) => (w.category || 'Other') === (c || 'Other') || (!c && !w.category)) }))
-    .filter((g) => g.works.length);
+  const items = works.map((work) => ({ work, ...dims(work) }));
+  const cols = items.map((it) => ({ items: [it], w: it.w + LABEL_GAP + LABEL_W, gap: Math.max(0.6, 0.22 * it.w + 0.4) }));
+  for (const c of cols) { const it = c.items[0]; it.cy = Math.max(CENTRE, 0.5 + it.h / 2); }
 
-  // Columns: one work, or two stacked (salon hang) for long runs of small works.
-  function columnsOf(g) {
-    const items = g.works.map((work) => ({ work, ...dims(work) }));
-    const avg = items.reduce((a, b) => a + Math.max(b.w, b.h), 0) / items.length;
-    const tier = items.length > 24 && avg < 0.46;
-    const cols = [];
-    const colW = (its) => Math.max(...its.map((i) => i.w + LABEL_GAP + LABEL_W));
-    if (tier) {
-      for (let i = 0; i < items.length; i += 2) {
-        const its = items.slice(i, i + 2);
-        cols.push({ items: its, w: colW(its), gap: 0.42 });
-      }
-    } else {
-      for (const it of items) cols.push({ items: [it], w: colW([it]), gap: Math.max(0.55, 0.22 * it.w + 0.38) });
-    }
-    // Vertical placement.
-    for (const c of cols) {
-      if (c.items.length === 1) {
-        const it = c.items[0];
-        it.cy = Math.max(CENTRE, 0.55 + it.h / 2);
-      } else {
-        const [a, b] = c.items, sp = 0.16;
-        let top = CENTRE + (a.h + sp + b.h) / 2;
-        if (top - a.h - sp - b.h < 0.45) top = 0.45 + a.h + sp + b.h;
-        a.cy = top - a.h / 2; b.cy = top - a.h - sp - b.h / 2;
-      }
-    }
-    return cols;
-  }
-
-  // Usable wall runs for a room W deep (z) and L long (x).
+  // Usable wall runs for a room W deep (z) and L long (x). The last room uses
+  // its south wall too, so the visit comes back round to the door.
   const runs = (W, L, last) => {
     const side = W - CORNER - (DOOR_OFF + DOOR_W + NEAR_DOOR);
-    return [side, L - 2 * CORNER, last ? W - 2 * CORNER : side];
+    return last ? [side, L - 2 * CORNER, W - 2 * CORNER, L - 2 * CORNER] : [side, L - 2 * CORNER, side];
   };
-  // Greedy fill of the three runs; returns how many columns fit.
-  function fill(cols, W, L, last) {
-    const caps = runs(W, L, last), walls = [[], [], []];
+  function fill(list, W, L, last) {
+    const caps = runs(W, L, last), walls = caps.map(() => []);
     let i = 0;
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < caps.length; k++) {
       let used = 0;
-      while (i < cols.length) {
-        const c = cols[i];
+      while (i < list.length) {
+        const c = list[i];
         const need = (walls[k].length ? used : c.gap) + c.w + c.gap;
         if (need > caps[k]) break;
         used = need; walls[k].push(c); i++;
@@ -131,268 +190,260 @@ export async function openHall({ works, categories, inner = false, md, onClose }
     }
     return { n: i, walls, caps };
   }
-
-  const rooms = [];
-  let x = 0;
-  // Vestibule.
-  rooms.push({ title: inner ? 'Inner hall' : 'Gallery', vestibule: true, x0: x, L: 5.6, W: 6.4, H: 3.4, walls: [[], [], []] });
-  x += 5.6 + WALL_T;
-  const allCols = groups.map((g) => ({ g, cols: columnsOf(g) }));
-  // Room sizes to try, smallest first, kept to sensible proportions.
   const cands = [];
-  for (let W = 6; W <= 13.01; W += 0.5) for (let L2 = 6; L2 <= 18.01; L2 += 0.5) {
-    if (L2 < W * 0.75 || L2 > W * 1.6) continue;
+  for (let W = 6; W <= 12.01; W += 0.5) for (let L2 = 6; L2 <= 16.01; L2 += 0.5) {
+    if (L2 < W * 0.9 || L2 > W * 1.7) continue;
     cands.push([W, L2]);
   }
   cands.sort((a, b) => a[0] * a[1] - b[0] * b[1]);
-  const capMax = runs(13, 18, false).reduce((a, b) => a + b, 0);
-  allCols.forEach(({ g, cols }, gi) => {
-    const lastGroup = gi === allCols.length - 1;
-    // A category too long for one room is cut into rooms of about equal length.
-    const T = cols.reduce((a, c) => a + c.w + c.gap, 0);
-    const n = Math.max(1, Math.ceil(T / (capMax * 0.85)));
-    const chunks = [];
-    let cur = [], acc = 0;
-    for (const c of cols) {
-      if (cur.length && acc + c.w + c.gap > (T / n) * (chunks.length + 1) + 0.01 && chunks.length < n - 1) { chunks.push(cur); cur = []; }
-      cur.push(c); acc += c.w + c.gap;
-    }
-    chunks.push(cur);
-    const made = [];
-    for (let ci = 0; ci < chunks.length; ci++) {
-      const chunk = chunks[ci];
-      const finalChunk = ci === chunks.length - 1;
-      let pick = null;
-      for (const [W, L2] of cands) {
-        const f = fill(chunk, W, L2, lastGroup && finalChunk);
-        if (f.n === chunk.length) { pick = { W, L: L2, f }; break; }
-      }
-      if (!pick) {
-        pick = { W: 13, L: 18, f: fill(chunk, 13, 18, false) };
-        if (!pick.f.n) continue; // a work wider than any wall
-        const spill = chunk.slice(pick.f.n);
-        if (finalChunk) chunks.push(spill); else chunks[ci + 1] = spill.concat(chunks[ci + 1]);
-      }
-      const done = chunk.slice(0, pick.f.n);
-      let topY = 0;
-      for (const c of done) for (const it of c.items) topY = Math.max(topY, it.cy + it.h / 2);
-      const H = Math.max(3.4, Math.ceil((topY + 0.95) * 10) / 10, pick.W >= 10 ? 4.2 : 0);
-      const count = done.reduce((a, c) => a + c.items.length, 0);
-      const room = { title: g.label, base: g.label, x0: x, L: pick.L, W: pick.W, H, walls: pick.f.walls, caps: pick.f.caps, count };
-      rooms.push(room); made.push(room);
-      x += pick.L + WALL_T;
-    }
-    if (made.length > 1) made.forEach((r, i) => { r.title = `${g.label}${ROMAN[i + 1] || ` ${i + 1}`}`; });
-  });
+
+  const rooms = [];
+  let x = 0;
+  rooms.push({ title: inner ? 'Inner hall' : 'Oil Paintings', vestibule: true, x0: x, L: 4.4, W: 5.6, H: 3.3, walls: [] });
+  x += 4.4 + WALL_T;
+  let rest = cols;
+  while (rest.length) {
+    let pick = null;
+    for (const [W, L2] of cands) { const f = fill(rest, W, L2, true); if (f.n === rest.length) { pick = { W, L: L2, f, last: true }; break; } }
+    if (!pick) { pick = { W: 12, L: 16, f: fill(rest, 12, 16, false), last: false }; if (!pick.f.n) break; }
+    const done = rest.slice(0, pick.f.n);
+    rest = rest.slice(pick.f.n);
+    let topY = 0;
+    for (const c of done) for (const it of c.items) topY = Math.max(topY, it.cy + it.h / 2);
+    const H = Math.max(3.5, Math.ceil((topY + 0.9) * 10) / 10);
+    rooms.push({ title: 'Oil', x0: x, L: pick.L, W: pick.W, H, walls: pick.f.walls, count: done.length, last: pick.last });
+    x += pick.L + WALL_T;
+  }
+  const real = rooms.filter((r) => !r.vestibule);
+  if (real.length > 1) real.forEach((r, i) => { r.title = `Oil${ROMAN[i + 1]}`; });
   rooms[rooms.length - 1].last = true;
-  rooms.forEach((r, i) => { r.i = i; r.x1 = r.x0 + r.L; r.zN = -r.W; r.westDoor = i > 0; r.eastDoor = !r.last; });
+  rooms.forEach((r, i) => { r.i = i; r.x1 = r.x0 + r.L; r.zN = -r.W; r.westDoor = i > 0; r.eastDoor = i < rooms.length - 1; });
   const DZ1 = -(DOOR_OFF + DOOR_W), DZ0 = -DOOR_OFF, DZC = (DZ0 + DZ1) / 2;
 
-  // ---------- scene ----------
+  // ---------- renderer ----------
   const root = document.createElement('div');
-  root.className = 'hall3d' + (inner ? ' is-inner' : '');
+  root.className = 'hall3d is-real' + (inner ? ' is-inner' : '');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', '3D gallery');
+  const coarse = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(C.bg, 1);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.setClearColor(new THREE.Color(look.ceil), 1);
   const canvas = renderer.domElement;
   canvas.className = 'hall-gl';
   canvas.tabIndex = 0;
   root.append(canvas);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 200);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
   camera.rotation.order = 'YXZ';
+  const disposables = [];
+  const keep = (...a) => { disposables.push(...a); return a[0]; };
 
-  const faceMat = new THREE.MeshBasicMaterial({ color: C.bg, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const lineMat = new THREE.LineBasicMaterial({ color: C.line });
-  const P = [], L = [];
-  const quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
-  const seg = (a, b) => L.push(...a, ...b);
-  // A vertical wall face between two floor points, from y0 to y1.
-  const wall = (x0, z0, x1, z1, y0, y1) => quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]);
-
+  // ---------- architecture ----------
+  // Surfaces are collected per material, with UVs in metres so the textures
+  // keep their real scale everywhere.
+  const buf = () => ({ p: [], uv: [] });
+  const B = { wall: buf(), floor: buf(), ceil: buf(), gap: buf() };
+  const quad = (b, pts, uvs) => {
+    const [a, c2, c3, d] = pts, [ua, ub, uc, ud] = uvs;
+    b.p.push(...a, ...c2, ...c3, ...a, ...c3, ...d);
+    b.uv.push(...ua, ...ub, ...uc, ...ua, ...uc, ...ud);
+  };
+  const flat = (b, x0, z0, x1, z1, y) => quad(b, [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+  // Vertical face from (x0,z0) to (x1,z1), y0..y1. u runs along the wall.
+  const wall = (x0, z0, x1, z1, y0, y1, b = B.wall) => {
+    const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+    const u0 = alongX ? x0 : z0, u1 = alongX ? x1 : z1;
+    quad(b, [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]);
+    if (y0 === 0 && b === B.wall) quad(B.gap, [[x0, 0, z0], [x1, 0, z1], [x1, 0.014, z1], [x0, 0.014, z0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  };
   for (const r of rooms) {
     const { x0, x1, zN, H } = r, zS = 0;
-    quad([x0, 0, zS], [x1, 0, zS], [x1, 0, zN], [x0, 0, zN]);
-    quad([x0, H, zS], [x1, H, zS], [x1, H, zN], [x0, H, zN]);
+    flat(B.floor, x0, zS, x1, zN, 0); flat(B.ceil, x0, zS, x1, zN, H);
     wall(x0, zN, x1, zN, 0, H); wall(x0, zS, x1, zS, 0, H);
     for (const [wx, door] of [[x0, r.westDoor], [x1, r.eastDoor]]) {
-      if (door) {
-        wall(wx, zN, wx, DZ1, 0, H); wall(wx, DZ0, wx, zS, 0, H); wall(wx, DZ1, wx, DZ0, DOOR_H, H);
-        seg([wx, 0, zN], [wx, 0, DZ1]); seg([wx, 0, DZ0], [wx, 0, zS]);
-        seg([wx, 0, DZ1], [wx, DOOR_H, DZ1]); seg([wx, 0, DZ0], [wx, DOOR_H, DZ0]); seg([wx, DOOR_H, DZ1], [wx, DOOR_H, DZ0]);
-      } else {
-        wall(wx, zN, wx, zS, 0, H); seg([wx, 0, zN], [wx, 0, zS]);
-      }
-      seg([wx, H, zN], [wx, H, zS]);
+      if (door) { wall(wx, zN, wx, DZ1, 0, H); wall(wx, DZ0, wx, zS, 0, H); wall(wx, DZ1, wx, DZ0, DOOR_H, H); }
+      else wall(wx, zN, wx, zS, 0, H);
     }
-    seg([x0, 0, zN], [x1, 0, zN]); seg([x0, 0, zS], [x1, 0, zS]);
-    seg([x0, H, zN], [x1, H, zN]); seg([x0, H, zS], [x1, H, zS]);
-    for (const [cx, cz] of [[x0, zN], [x1, zN], [x0, zS], [x1, zS]]) seg([cx, 0, cz], [cx, H, cz]);
-    // Passage through the wall to the next room.
     if (r.eastDoor) {
       const a = x1, b = x1 + WALL_T;
-      quad([a, 0, DZ1], [b, 0, DZ1], [b, 0, DZ0], [a, 0, DZ0]);
-      quad([a, DOOR_H, DZ1], [b, DOOR_H, DZ1], [b, DOOR_H, DZ0], [a, DOOR_H, DZ0]);
+      flat(B.floor, a, DZ1, b, DZ0, 0); flat(B.wall, a, DZ1, b, DZ0, DOOR_H);
       wall(a, DZ1, b, DZ1, 0, DOOR_H); wall(a, DZ0, b, DZ0, 0, DOOR_H);
-      for (const z of [DZ1, DZ0]) { seg([a, 0, z], [b, 0, z]); seg([a, DOOR_H, z], [b, DOOR_H, z]); }
+    }
+  }
+  const surface = (b, mat) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    g.computeVertexNormals();
+    keep(g, mat);
+    const m = new THREE.Mesh(g, mat);
+    scene.add(m);
+    return m;
+  };
+  const scaled = (t) => { t.repeat.set(1 / t.userData.metres, 1 / t.userData.metres); t.anisotropy = 8; return keep(t); };
+  const wallMesh = surface(B.wall, new THREE.MeshStandardMaterial({ map: scaled(look.wall), roughness: 0.94, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  const floorMesh = surface(B.floor, new THREE.MeshStandardMaterial({ map: scaled(look.floor), roughness: look.floorRough, side: THREE.DoubleSide }));
+  const ceilMesh = surface(B.ceil, new THREE.MeshStandardMaterial({ color: look.ceil, roughness: 1, side: THREE.DoubleSide }));
+  surface(B.gap, new THREE.MeshBasicMaterial({ color: look.gap, side: THREE.DoubleSide }));
+  const solids = [wallMesh, floorMesh, ceilMesh];
+
+  // Bench in the middle of each room, facing the north wall.
+  const benches = [];
+  const benchMat = keep(new THREE.MeshStandardMaterial({ color: look.bench, roughness: 0.55 }));
+  const legMat = keep(new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.4, metalness: 0.6 }));
+  for (const r of rooms) {
+    if (r.vestibule || r.W < 7 || r.L < 7) continue;
+    const bw = 1.8, bd = 0.46, bh = 0.44, cx = r.x0 + r.L / 2, cz = r.zN + r.W * 0.55;
+    const seat = new THREE.Mesh(keep(new THREE.BoxGeometry(bw, 0.1, bd)), benchMat);
+    seat.position.set(cx, bh - 0.05, cz); scene.add(seat); solids.push(seat);
+    const legGeo = keep(new THREE.BoxGeometry(0.06, bh - 0.1, bd - 0.08));
+    for (const dx of [-bw / 2 + 0.14, bw / 2 - 0.14]) { const l = new THREE.Mesh(legGeo, legMat); l.position.set(cx + dx, (bh - 0.1) / 2, cz); scene.add(l); }
+    benches.push({ xa: cx - bw / 2 - 0.25, xb: cx + bw / 2 + 0.25, za: cz - bd / 2 - 0.25, zb: cz + bd / 2 + 0.25 });
+  }
+
+  // ---------- light ----------
+  scene.add(new THREE.HemisphereLight(look.hemi[0], look.hemi[1], look.hemi[2]));
+  // A soft general wash from the ceiling of each room.
+  for (const r of rooms) {
+    for (const fx of r.vestibule ? [0.5] : [0.25, 0.75]) {
+      const p = new THREE.PointLight(0xfff2e0, (inner ? 3 : 7) * (r.vestibule ? 0.6 : 1), 0, 2);
+      p.position.set(r.x0 + r.L * fx, r.H - 0.4, r.zN / 2);
+      scene.add(p);
     }
   }
 
-  // Benches in the larger rooms, facing the north wall.
-  const benches = [];
-  for (const r of rooms) {
-    if (r.vestibule || r.W < 8 || r.L < 8) continue;
-    const bw = 1.7, bd = 0.42, bh = 0.44, cx = r.x0 + r.L / 2, cz = r.zN + r.W * 0.55;
-    const xa = cx - bw / 2, xb = cx + bw / 2, za = cz - bd / 2, zb = cz + bd / 2;
-    quad([xa, bh, za], [xb, bh, za], [xb, bh, zb], [xa, bh, zb]);
-    wall(xa, za, xb, za, 0, bh); wall(xa, zb, xb, zb, 0, bh); wall(xa, za, xa, zb, 0, bh); wall(xb, za, xb, zb, 0, bh);
-    for (const y of [0, bh]) { seg([xa, y, za], [xb, y, za]); seg([xa, y, zb], [xb, y, zb]); seg([xa, y, za], [xa, y, zb]); seg([xb, y, za], [xb, y, zb]); }
-    for (const [px, pz] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) seg([px, 0, pz], [px, bh, pz]);
-    benches.push({ xa: xa - 0.25, xb: xb + 0.25, za: za - 0.25, zb: zb + 0.25 });
-  }
-
-  const faceGeo = new THREE.BufferGeometry();
-  faceGeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  const faces = new THREE.Mesh(faceGeo, faceMat);
-  scene.add(faces);
-  const lineGeo = new THREE.BufferGeometry();
-  lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  scene.add(new THREE.LineSegments(lineGeo, lineMat));
-
-  // ---------- text on walls ----------
-  const disposables = [faceGeo, lineGeo, faceMat, lineMat];
-  function textPlane(lines, wM, hM, cw = 1024) {
+  // ---------- text ----------
+  function textPlane(lines, wM, hM, cw, opts = {}) {
     const px = cw / wM, ch = Math.round(hM * px);
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const g = cv.getContext('2d');
-    g.fillStyle = ink; g.textBaseline = 'top';
-    let y = 0;
+    if (opts.bg) { g.fillStyle = opts.bg; g.fillRect(0, 0, cw, ch); }
+    const pad = (opts.pad || 0) * px;
+    g.fillStyle = opts.ink; g.textBaseline = 'top';
+    let y = pad;
     for (const ln of lines) {
       g.font = `${ln.bold ? 700 : 400} ${Math.round(ln.size * px)}px ${FONT}`;
-      const words = String(ln.text);
-      // wrap by characters when needed (CJK titles have no spaces)
       let row = '';
       const out = [];
-      for (const ch2 of words) {
-        if (g.measureText(row + ch2).width > cw && row) { out.push(row); row = ''; }
+      for (const ch2 of String(ln.text)) {
+        if (g.measureText(row + ch2).width > cw - pad * 2 && row) { out.push(row); row = ''; }
         row += ch2;
       }
       out.push(row);
-      for (const o of out) { if (y + ln.size * px > ch) break; g.fillText(o, 0, y); y += ln.size * px * 1.3; }
+      for (const o of out) { if (y + ln.size * px > ch) break; g.fillText(o, pad, y); y += ln.size * px * 1.3; }
       y += (ln.after || 0) * px;
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: !opts.bg, roughness: 0.9 });
     const geo = new THREE.PlaneGeometry(wM, hM);
-    disposables.push(tex, mat, geo);
+    keep(tex, mat, geo);
     return new THREE.Mesh(geo, mat);
   }
-  // Place a plane flat on a wall: (x, y, z) is its centre, n the wall's inward normal.
-  const onWall = (m, x2, y2, z2, n) => {
-    m.position.set(x2 + n[0] * 0.003, y2, z2 + n[2] * 0.003);
+  const onWall = (m, x2, y2, z2, n, off = 0.003) => {
+    m.position.set(x2 + n[0] * off, y2, z2 + n[2] * off);
     m.rotation.y = Math.atan2(n[0], n[2]);
     scene.add(m);
+    return m;
   };
+  function labelFor(it) {
+    const w = it.work;
+    const meta = [w.year, w.medium, it.estimated ? '' : w.size].filter(Boolean).join(' · ');
+    return textPlane([{ text: w.title || 'Untitled', size: 0.0115, after: 0.003 }, ...(meta ? [{ text: meta, size: 0.0082 }] : [])],
+      LABEL_W, LABEL_H, 320, { bg: look.card, ink: look.cardInk, pad: 0.009 });
+  }
 
-  // ---------- pictures ----------
-  const stops = [];      // the route, in order
-  const pickables = [];
+  // ---------- paintings ----------
+  const stops = [], pickables = [];
+  const shadowMap = keep(shadowTex());
+  const sideMat = keep(new THREE.MeshStandardMaterial({ color: look.side, roughness: 0.9 }));
+  const fixtureMat = keep(new THREE.MeshStandardMaterial({ color: look.track, roughness: 0.45, metalness: 0.4 }));
+  const fixtureGeo = keep(new THREE.CylinderGeometry(0.038, 0.032, 0.15, 20).rotateX(Math.PI / 2));
+  const stemGeo = keep(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8));
   for (const r of rooms) {
     if (r.vestibule) continue;
     const side = runs(r.W, r.L, r.last);
-    // Wall runs, each with a start point, a reading direction and an inward normal.
     const defs = [
       { start: [r.x0, DZ1 - NEAR_DOOR], dir: [0, -1], n: [1, 0, 0], len: side[0], depth: r.L },
       { start: [r.x0 + CORNER, r.zN], dir: [1, 0], n: [0, 0, 1], len: side[1], depth: r.W },
       { start: [r.x1, r.zN + CORNER], dir: [0, 1], n: [-1, 0, 0], len: side[2], depth: r.L },
+      { start: [r.x1 - CORNER, 0], dir: [-1, 0], n: [0, 0, -1], len: side[3], depth: r.W },
     ];
-    r.walls.forEach((cols, k) => {
-      if (!cols.length) return;
+    const offTrack = Math.min(1.25, (r.H - CENTRE) * Math.tan(Math.PI / 6) + 0.05);
+    r.walls.forEach((list, k) => {
+      if (!list.length) return;
       const d = defs[k];
-      const S = cols.reduce((a, c) => a + c.w, 0);
-      const gapMax = Math.max(...cols.map((c) => c.gap)) * 2.4;
-      const g = Math.min((d.len - S) / (cols.length + 1), gapMax);
-      let s = (d.len - (S + g * (cols.length - 1))) / 2;
-      for (const c of cols) {
-        for (const it of c.items) {
-          const along = s + it.w / 2;
-          const px = d.start[0] + d.dir[0] * along, pz = d.start[1] + d.dir[1] * along;
-          const mesh = makePicture(it);
-          mesh.position.set(px + d.n[0] * it.depth / 2, it.cy, pz + d.n[2] * it.depth / 2);
-          mesh.rotation.y = Math.atan2(d.n[0], d.n[2]);
-          scene.add(mesh);
-          // Label to the right, its top a little below the picture's centre.
-          const lab = labelFor(it);
-          const la = s + it.w + LABEL_GAP + LABEL_W / 2;
-          const ly = Math.min(it.cy - it.h / 2 + LABEL_H / 2, 1.3);
-          onWall(lab, d.start[0] + d.dir[0] * la, Math.max(ly, 0.5), d.start[1] + d.dir[1] * la, d.n);
-          const stop = { it, w: it.w, room: r, mesh, centre: [px, it.cy, pz], n: d.n, wallDepth: d.depth, index: stops.length };
-          mesh.userData.stop = stop;
-          stops.push(stop);
-          pickables.push(mesh);
-        }
+      const S = list.reduce((a, c) => a + c.w, 0);
+      const gapMax = Math.max(...list.map((c) => c.gap)) * 2.2;
+      const g = Math.min((d.len - S) / (list.length + 1), gapMax);
+      let s = (d.len - (S + g * (list.length - 1))) / 2;
+      const along = [];
+      for (const c of list) {
+        const it = c.items[0];
+        const a = s + it.w / 2;
+        const px = d.start[0] + d.dir[0] * a, pz = d.start[1] + d.dir[1] * a;
+        const mesh = makePainting(it);
+        mesh.position.set(px + d.n[0] * it.depth / 2, it.cy, pz + d.n[2] * it.depth / 2);
+        mesh.rotation.y = Math.atan2(d.n[0], d.n[2]);
+        scene.add(mesh);
+        // Soft shadow below and behind the canvas.
+        const sh = new THREE.Mesh(keep(new THREE.PlaneGeometry(it.w / 0.8 + 0.04, it.h / 0.8 + 0.04)),
+          keep(new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, transparent: true, opacity: inner ? 0.55 : 0.32, depthWrite: false })));
+        onWall(sh, px, it.cy - 0.045, pz, d.n, 0.002);
+        // Label to the right, at about 1.3 m or the bottom of the painting.
+        const la = s + it.w + LABEL_GAP + LABEL_W / 2;
+        const ly = Math.max(0.55, Math.min(1.3, it.cy - it.h / 2 + LABEL_H / 2));
+        onWall(labelFor(it), d.start[0] + d.dir[0] * la, ly, d.start[1] + d.dir[1] * la, d.n, 0.004);
+        // Track spotlight aimed at the painting.
+        const fx = px + d.n[0] * offTrack, fz = pz + d.n[2] * offTrack, fy = r.H - 0.17;
+        const dist = Math.hypot(offTrack, fy - it.cy);
+        const spot = new THREE.SpotLight(0xffecd6, (inner ? 20 : 13) * Math.max(1, dist * dist / 4.4), 0,
+          Math.min(0.8, Math.atan((Math.max(it.w, it.h) * 0.66 + 0.2) / dist)), 0.9, 2);
+        spot.position.set(fx, fy, fz);
+        spot.target.position.set(px, it.cy, pz);
+        scene.add(spot, spot.target);
+        const head = new THREE.Mesh(fixtureGeo, fixtureMat);
+        head.position.set(fx, fy, fz); head.lookAt(px, it.cy, pz); scene.add(head);
+        const stem = new THREE.Mesh(stemGeo, fixtureMat);
+        stem.position.set(fx, r.H - 0.07, fz); scene.add(stem);
+        along.push([fx, fz]);
+        const stop = { it, room: r, mesh, centre: [px, it.cy, pz], n: d.n, wallDepth: d.depth, index: stops.length };
+        mesh.userData.stop = stop;
+        stops.push(stop); pickables.push(mesh);
         s += c.w + g;
       }
+      // The track the lights hang from, along this wall.
+      const a0 = along[0], a1 = along[along.length - 1];
+      const ext = 0.4, len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) + ext * 2;
+      const rail = new THREE.Mesh(keep(new THREE.BoxGeometry(d.dir[0] ? len : 0.035, 0.03, d.dir[0] ? 0.035 : len)), fixtureMat);
+      rail.position.set((a0[0] + a1[0]) / 2, r.H - 0.015, (a0[1] + a1[1]) / 2);
+      scene.add(rail);
     });
   }
-
-  function makePicture(it) {
-    const geo = new THREE.BoxGeometry(it.w, it.h, it.depth);
-    const side = new THREE.MeshBasicMaterial({ color: C.bg });
-    const front = new THREE.MeshBasicMaterial({ color: C.bg });
-    const m = new THREE.Mesh(geo, [side, side, side, side, front, side]);
-    // Lines: where the picture meets the wall, and its thickness. No frame on the face.
-    const hw = it.w / 2, hh = it.h / 2, zb = -it.depth / 2, zf = it.depth / 2;
-    const pts = [
-      -hw, -hh, zb, hw, -hh, zb, hw, -hh, zb, hw, hh, zb, hw, hh, zb, -hw, hh, zb, -hw, hh, zb, -hw, -hh, zb,
-    ];
-    if (it.depth > 0.01) for (const [a, b] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]) pts.push(a, b, zb, a, b, zf - 0.0005);
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    m.add(new THREE.LineSegments(lg, lineMat));
-    disposables.push(geo, side, front, lg);
+  function makePainting(it) {
+    const geo = keep(new THREE.BoxGeometry(it.w, it.h, it.depth));
+    const front = keep(new THREE.MeshStandardMaterial({ color: look.side, roughness: 0.62 }));
+    const m = new THREE.Mesh(geo, [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
     m.userData.front = front;
     return m;
   }
 
-
-  // Wall label beside a work: title, then year · medium · size. Text only.
-  function labelFor(it) {
-    const w = it.work;
-    const meta = [w.year, w.medium, it.estimated ? '' : w.size].filter(Boolean).join(' · ');
-    return textPlane([{ text: w.title || 'Untitled', size: 0.0135, after: 0.003 }, ...(meta ? [{ text: meta, size: 0.0095 }] : [])], LABEL_W, LABEL_H, 320);
-  }
-
-  // Room titles on the south wall; the vestibule's text on its east wall.
-  const years = (list) => {
-    const ys = list.map((s) => parseInt(s.it.work.year, 10)).filter((n) => n > 0);
-    if (!ys.length) return '';
-    const a = Math.min(...ys), b = Math.max(...ys);
-    return a === b ? String(a) : `${a}–${b}`;
-  };
-  for (const r of rooms) {
-    if (r.vestibule) {
-      const list = rooms.filter((o) => !o.vestibule).map((o) => ({ text: `${o.title}   ${o.count}`, size: 0.085 }));
-      const t = textPlane([
-        { text: r.title, size: 0.3, after: 0.06 },
-        { text: `${stops.length} works · ${rooms.length - 1} rooms · ${years(stops)}`, size: 0.085, after: 0.22 },
-        ...list,
-        { text: '→', size: 0.2 },
-      ], 2.6, 2.3, 1024);
-      onWall(t, r.x1, 1.75, r.zN + 0.7 + 1.3, [-1, 0, 0]);
-      continue;
-    }
-    const mine = stops.filter((s) => s.room === r);
+  // Entrance text, as vinyl lettering on the wall facing you.
+  {
+    const r = rooms[0];
+    const years = stops.map((s) => parseInt(s.it.work.year, 10)).filter((n) => n > 0);
+    const span = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : '';
     const t = textPlane([
-      { text: r.title, size: 0.3, after: 0.05 },
-      { text: [`${r.count} ${r.count === 1 ? 'work' : 'works'}`, years(mine)].filter(Boolean).join(' · '), size: 0.075 },
-    ], 3.2, 0.7, 1024);
-    onWall(t, r.x0 + Math.min(r.L / 2, 2.6 + 1.6), 1.85, 0, [0, 0, -1]);
+      { text: r.title, size: 0.2, after: 0.05 },
+      { text: [`${stops.length} works`, span].filter(Boolean).join(' · '), size: 0.06, after: 0.12 },
+      { text: '→', size: 0.13 },
+    ], 2.2, 1.0, 1024, { ink: look.vinyl });
+    onWall(t, r.x1, 1.75, r.zN + 0.6 + 1.1, [-1, 0, 0]);
   }
 
   // ---------- interface ----------
@@ -410,7 +461,6 @@ export async function openHall({ works, categories, inner = false, md, onClose }
   const count = ui('span', 'hall-count');
   const next = ui('button', 'hall-btn', 'Next →'); next.type = 'button';
   nav.append(prev, count, next);
-  const coarse = matchMedia('(pointer: coarse)').matches;
   const hint = ui('p', 'hall-hint', coarse
     ? 'Drag to look around. Tap the floor to walk, tap a picture to stand in front of it. Next follows the route.'
     : 'Drag to look around. Click the floor to walk, click a picture to stand in front of it. W A S D or arrow keys to move. Next follows the route.');
@@ -617,7 +667,7 @@ export async function openHall({ works, categories, inner = false, md, onClose }
       if (t && t.isTexture) {
         t.dispose();
         const f = s.mesh.userData.front;
-        f.map = null; f.color.copy(C.bg); f.needsUpdate = true;
+        f.map = null; f.color.set(look.side); f.needsUpdate = true;
       }
       tex.delete(s);
     }
@@ -639,7 +689,7 @@ export async function openHall({ works, categories, inner = false, md, onClose }
     if (h.t) {
       const low = tex.get(h.stop);
       if (low && low.isTexture) apply(h.stop, low);
-      else { const f = h.stop.mesh.userData.front; f.map = null; f.color.copy(C.bg); f.needsUpdate = true; }
+      else { const f = h.stop.mesh.userData.front; f.map = null; f.color.set(look.side); f.needsUpdate = true; }
       h.t.dispose();
     }
   }
@@ -675,12 +725,12 @@ export async function openHall({ works, categories, inner = false, md, onClose }
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects([faces, ...pickables], false)[0];
+    const hit = ray.intersectObjects([...solids, ...pickables], false)[0];
     if (!hit) return;
     quiet();
     if (hit.object.userData.stop) { focusStop(hit.object.userData.stop); return; }
     const p = hit.point;
-    if (p.y < 0.02) { walkTo(p.x, p.z); return; }
+    if (hit.object === floorMesh) { walkTo(p.x, p.z); return; }
     // A wall or bench: walk to just in front of it.
     const d = ray.ray.direction, h = Math.hypot(d.x, d.z) || 1;
     walkTo(p.x - (d.x / h) * 0.9, p.z - (d.z / h) * 0.9);
@@ -764,6 +814,7 @@ export async function openHall({ works, categories, inner = false, md, onClose }
     const w = root.clientWidth, h = root.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = w >= h ? 48 : 62;
     camera.updateProjectionMatrix();
     sizeMap();
   }

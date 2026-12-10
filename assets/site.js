@@ -480,7 +480,7 @@ const render = {
       b.setAttribute('aria-pressed', String(m === 'none'));
       modeBtns[m] = b; folds.append(b);
     });
-    // Walk in: the same works hung at their real sizes in a 3D hall.
+    // Walk in: the oil paintings hung at their real sizes in a 3D gallery.
     folds.append(el('span', 'fold-sep', ' – '));
     const walk = el('button', 'fold-toggle walk-in', 'Walk in');
     walk.type = 'button';
@@ -488,8 +488,8 @@ const render = {
       if (walk.dataset.busy) return;
       walk.dataset.busy = '1';
       try {
-        const { openHall } = await import('./hall3d.js?v=2612102010');
-        await openHall({ works, categories: data.gallery.categories && data.gallery.categories.length ? data.gallery.categories : CATEGORIES, inner, md, onClose: () => walk.focus({ preventScroll: true }) });
+        const { openHall } = await import('./hall3d.js?v=2612102100');
+        await openHall({ works: works.filter((w) => w.category === 'Oil'), inner, md, onClose: () => walk.focus({ preventScroll: true }) });
       } catch (err) {
         console.error(err);
       } finally { delete walk.dataset.busy; }
