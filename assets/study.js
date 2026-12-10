@@ -17,7 +17,7 @@
   const ZOOM = 'substanz-study-zoom';
   const ZMIN = 0.3, ZMAX = 2;
   const MARKS = ['○', '◐', '●'];
-  const STATES = ['To do', 'In progress', 'Done'];
+  const STATES = ['To do', 'In progress', 'Mastered'];
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -92,7 +92,7 @@
     wrap.append(tools);
     // The input sits under the board, where you are looking when you add.
     wrap.append(scroller, form, bar);
-    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%.');
+    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● mastered). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%.');
     wrap.append(help);
 
     const nodes = new Map();
