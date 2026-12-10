@@ -103,6 +103,12 @@
     function save() {
       write(DRAFT, dirty() ? board : null);
       drawBar();
+      syncCount();
+    }
+    // The menu count follows the notes on the board, drafts included.
+    function syncCount() {
+      const n = document.querySelector('a[data-view="study"] .nav-count');
+      if (n) n.textContent = String(board.cards.length);
     }
     function drawBar(msg) {
       bar.replaceChildren();
@@ -113,7 +119,7 @@
       pub.addEventListener('click', publish);
       const dis = el('button', 'study-link', 'Discard'); dis.type = 'button';
       dis.addEventListener('click', () => {
-        board = clean(base); selected = null; write(DRAFT, null); build(); drawBar();
+        board = clean(base); selected = null; write(DRAFT, null); build(); drawBar(); syncCount();
       });
       bar.append(pub, el('span', 'study-sep', ' – '), dis);
     }
@@ -137,6 +143,7 @@
         write(LAST, out); write(DRAFT, null);
         base.cards = JSON.parse(JSON.stringify(board.cards)); base.links = JSON.parse(JSON.stringify(board.links)); base.updated = out.updated;
         drawBar('Published. The public page updates within a minute or two.');
+        syncCount();
         setTimeout(() => drawBar(), 6000);
       } catch (e) {
         drawBar(`Could not publish (${e.message}). Your changes are still kept in this browser.`);
@@ -437,5 +444,6 @@
     return wrap;
   }
 
-  window.StudyBoard = { render, count: (data) => published(data).cards.length };
+  // This browser's draft counts too, so the number matches what you see on the board.
+  window.StudyBoard = { render, count: (data) => clean(read(DRAFT) || published(data)).cards.length };
 })();
