@@ -14,6 +14,8 @@
   const DRAFT = 'substanz-study-draft';
   const LAST = 'substanz-study-published'; // our own last publish, until the host catches up
   const TOKEN = 'substanz-gh-token';
+  const ZOOM = 'substanz-study-zoom';
+  const ZMIN = 0.3, ZMAX = 2;
   const MARKS = ['○', '◐', '●'];
   const STATES = ['To do', 'In progress', 'Done'];
 
@@ -74,10 +76,23 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.classList.add('sb-links');
     surface.append(svg);
-    scroller.append(surface);
+    // The surface is scaled with a transform; the sizer gives the scroller the
+    // scaled size to scroll over.
+    const sizer = el('div', 'sb-sizer');
+    sizer.append(surface);
+    scroller.append(sizer);
+    let zoom = Math.min(ZMAX, Math.max(ZMIN, +read(ZOOM) || 1));
+
+    // Zoom controls: − / percentage (tap to reset) / +.
+    const tools = el('div', 'sb-tools');
+    const zOut = el('button', 'study-link sb-z', '−'); zOut.type = 'button'; zOut.setAttribute('aria-label', 'Zoom out');
+    const zVal = el('button', 'study-link sb-zval', '100%'); zVal.type = 'button'; zVal.title = 'Back to 100%';
+    const zIn = el('button', 'study-link sb-z', '+'); zIn.type = 'button'; zIn.setAttribute('aria-label', 'Zoom in');
+    tools.append(zOut, zVal, zIn);
+    wrap.append(tools);
     // The input sits under the board, where you are looking when you add.
     wrap.append(scroller, form, bar);
-    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them.');
+    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%.');
     wrap.append(help);
 
     const nodes = new Map();
@@ -155,8 +170,11 @@
         w = Math.max(w, c.x + (n ? n.offsetWidth : 200));
         h = Math.max(h, c.y + (n ? n.offsetHeight : 60));
       }
-      surface.style.width = `${Math.max(scroller.clientWidth, w + 600)}px`;
-      surface.style.height = `${Math.max(scroller.clientHeight, h + 400)}px`;
+      const bw = Math.max(scroller.clientWidth / zoom, w + 600), bh = Math.max(scroller.clientHeight / zoom, h + 400);
+      surface.style.width = `${bw}px`; surface.style.height = `${bh}px`;
+      surface.style.transform = `scale(${zoom})`;
+      sizer.style.width = `${bw * zoom}px`; sizer.style.height = `${bh * zoom}px`;
+      zVal.textContent = `${Math.round(zoom * 100)}%`;
     }
     function centre(c) {
       const n = nodes.get(c.id);
@@ -254,7 +272,7 @@
         if (!drag.moved && Math.hypot(dx, dy) < 5) return;
         drag.moved = true;
         n.classList.add('is-dragging');
-        c.x = Math.max(0, Math.round(drag.x + dx)); c.y = Math.max(0, Math.round(drag.y + dy));
+        c.x = Math.max(0, Math.round(drag.x + dx / zoom)); c.y = Math.max(0, Math.round(drag.y + dy / zoom));
         place(c); drawLinks();
       });
       const end = (e) => {
@@ -282,7 +300,7 @@
       const [fx, fy] = centre(from);
       const move = (ev) => {
         const r = rect();
-        temp = [fx, fy, ev.clientX - r.left, ev.clientY - r.top];
+        temp = [fx, fy, (ev.clientX - r.left) / zoom, (ev.clientY - r.top) / zoom];
         drawLinks();
       };
       const up = (ev) => {
@@ -334,8 +352,8 @@
         x = parent.x + (pn ? pn.offsetWidth : 180) + 70;
         y = parent.y + kids * 64 - 20;
       } else {
-        x = scroller.scrollLeft + Math.min(scroller.clientWidth / 2 - 90, 60);
-        y = scroller.scrollTop + 40;
+        x = scroller.scrollLeft / zoom + Math.min(scroller.clientWidth / zoom / 2 - 90, 60);
+        y = scroller.scrollTop / zoom + 40;
       }
       // Step down until the new card does not sit on top of another one.
       x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
@@ -371,6 +389,43 @@
       scroller.scrollLeft = pan.l - (e.clientX - pan.x); scroller.scrollTop = pan.t - (e.clientY - pan.y);
     });
     window.addEventListener('pointerup', () => { pan = null; surface.classList.remove('is-panning'); });
+
+    // Zooming keeps the point under the cursor (or between the fingers) still.
+    function setZoom(z, cx, cy) {
+      z = Math.min(ZMAX, Math.max(ZMIN, z));
+      if (Math.abs(z - zoom) < 0.001) return;
+      if (cx == null) { cx = scroller.clientWidth / 2; cy = scroller.clientHeight / 2; }
+      const bx = (scroller.scrollLeft + cx) / zoom, by = (scroller.scrollTop + cy) / zoom;
+      zoom = z;
+      write(ZOOM, Math.round(z * 100) / 100);
+      sizeBoard();
+      scroller.scrollLeft = bx * z - cx; scroller.scrollTop = by * z - cy;
+    }
+    const local = (e) => { const r = scroller.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    scroller.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return; // trackpad pinch arrives as ctrl + wheel
+      e.preventDefault();
+      const [cx, cy] = local(e);
+      setZoom(zoom * Math.exp(-e.deltaY * 0.01), cx, cy);
+    }, { passive: false });
+    let pinch = null;
+    scroller.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 2) return;
+      const [a, b] = e.touches;
+      pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom };
+    }, { passive: true });
+    scroller.addEventListener('touchmove', (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [a, b] = e.touches;
+      const r = scroller.getBoundingClientRect();
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      setZoom(pinch.z * d / pinch.d, (a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top);
+    }, { passive: false });
+    scroller.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; });
+    zOut.addEventListener('click', () => setZoom(zoom / 1.25));
+    zIn.addEventListener('click', () => setZoom(zoom * 1.25));
+    zVal.addEventListener('click', () => setZoom(1));
     document.addEventListener('keydown', (e) => {
       if (!wrap.isConnected || !selected) return;
       if (document.activeElement && (document.activeElement.isContentEditable || /input|textarea/i.test(document.activeElement.tagName))) return;

@@ -640,9 +640,15 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .study-token { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 .sb-wrap {
   position: relative; height: max(360px, calc(100svh - 300px)); overflow: auto; border-bottom: 1px solid var(--rule);
-  -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y;
 }
-.sb-surface { position: relative; min-width: 100%; min-height: 100%; cursor: default; }
+.sb-sizer { position: relative; }
+.sb-surface { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: default; }
+.sb-tools { display: flex; justify-content: flex-end; gap: 14px; align-items: baseline; margin: 8px 0 4px; font-size: 15px; }
+.sb-tools .study-link { text-decoration: none; }
+.sb-tools .study-link:hover { text-decoration: underline; }
+.sb-z { font-size: 18px; line-height: 1; min-width: 1.2em; }
+.sb-zval { min-width: 3.2em; text-align: center; font-size: 13px; }
 .sb-surface.is-panning { cursor: grabbing; }
 .sb-links { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: visible; }
 .sb-links line { stroke: var(--ink); stroke-width: 1; }
