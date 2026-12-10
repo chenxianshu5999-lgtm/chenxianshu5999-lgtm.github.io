@@ -65,11 +65,9 @@
     const add = el('button', 'study-btn', 'Add');
     add.type = 'submit';
     form.append(input, add);
-    head.append(form);
 
     // Status row: draft state, publish, discard.
     const bar = el('p', 'study-bar');
-    head.append(bar);
 
     const scroller = el('div', 'sb-wrap');
     const surface = el('div', 'sb-surface');
@@ -77,7 +75,8 @@
     svg.classList.add('sb-links');
     surface.append(svg);
     scroller.append(surface);
-    wrap.append(scroller);
+    // The input sits under the board, where you are looking when you add.
+    wrap.append(scroller, form, bar);
     const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them.');
     wrap.append(help);
 

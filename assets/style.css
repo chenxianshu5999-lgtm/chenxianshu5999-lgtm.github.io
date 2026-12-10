@@ -623,7 +623,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .view:has(.study) { max-width: none; min-width: 0; }
 .study { min-width: 0; }
 .study .view-head { margin-bottom: 0; }
-.study-form { display: flex; gap: 10px; align-items: flex-end; margin-top: 16px; max-width: 720px; }
+.study-form { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; max-width: 720px; }
 .study-input {
   flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 0; background: var(--wall);
   color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; resize: none; overflow: hidden;
@@ -639,7 +639,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .study-link { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .study-token { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 .sb-wrap {
-  position: relative; height: max(420px, calc(100svh - 230px)); overflow: auto; border-bottom: 1px solid var(--rule);
+  position: relative; height: max(360px, calc(100svh - 300px)); overflow: auto; border-bottom: 1px solid var(--rule);
   -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
 }
 .sb-surface { position: relative; min-width: 100%; min-height: 100%; cursor: default; }
@@ -669,4 +669,4 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
   font: inherit; font-size: 15px; line-height: 1.2; color: var(--ink); cursor: pointer;
 }
 .note.is-selected .note-del { display: block; }
-.study-help { margin-top: 10px; font-size: 13px; max-width: 720px; }
+.study-help { margin-top: 18px; font-size: 13px; max-width: 720px; }
