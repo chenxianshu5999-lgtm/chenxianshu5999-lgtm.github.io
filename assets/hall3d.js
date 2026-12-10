@@ -163,10 +163,15 @@ export async function openHall({ works, inner = false, md, onClose }) {
   const ink = inner ? '#ffffff' : '#000000'; // interface only
   const look = inner
     ? { wall: plaster('#34322f', 7), floor: concrete(), floorRough: 0.42, ceil: '#1d1c1b', gap: '#0c0c0c', bench: '#121212', track: '#0b0b0b', vinyl: '#d9d5ce', card: '#34322f', cardInk: '#ddd9d2', side: '#2a2724', hemi: [0xbdb8b0, 0x55504a, 0.9] }
-    : { wall: plaster('#efede8', 5), floor: oak(), floorRough: 0.5, ceil: '#f6f5f2', gap: '#2a2725', bench: '#2c2a28', track: '#151515', vinyl: '#3a3835', card: '#fbfaf6', cardInk: '#2b2927', side: '#e6dfd2', hemi: [0xfffaf3, 0xe4ddd2, 2.1] };
+    : { wall: plaster('#efede8', 5), floor: oak(), floorRough: 0.5, ceil: '#dcd9d2', gap: '#2a2725', bench: '#2c2a28', track: '#151515', vinyl: '#3a3835', card: '#fbfaf6', cardInk: '#2b2927', side: '#e6dfd2', hemi: [0xfffaf3, 0xe4ddd2, 2.1] };
 
   // ---------- plan ----------
-  const items = works.map((work) => ({ work, ...dims(work) }));
+  // A work marked "backOf" is the back of another canvas: it is not hung on
+  // its own but shown when that painting is picked up and turned over.
+  const backs = new Map();
+  for (const w of works) if (w.backOf && w.backOf !== w.title && works.some((o) => o.title === w.backOf)) backs.set(w.backOf, w);
+  const hung = works.filter((w) => !(w.backOf && backs.get(w.backOf) === w));
+  const items = hung.map((work) => ({ work, back: backs.get(work.title) || null, ...dims(work) }));
   const cols = items.map((it) => ({ items: [it], w: it.w + LABEL_GAP + LABEL_W, gap: Math.max(0.6, 0.22 * it.w + 0.4) }));
   for (const c of cols) { const it = c.items[0]; it.cy = Math.max(CENTRE, 0.5 + it.h / 2); }
 
@@ -395,6 +400,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
         const sh = new THREE.Mesh(keep(new THREE.PlaneGeometry(it.w / 0.8 + 0.04, it.h / 0.8 + 0.04)),
           keep(new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: shadowMap, transparent: true, opacity: inner ? 0.55 : 0.32, depthWrite: false })));
         onWall(sh, px, it.cy - 0.045, pz, d.n, 0.002);
+        const shadowOpacity = sh.material.opacity;
         // Label to the right, at about 1.3 m or the bottom of the painting.
         const la = s + it.w + LABEL_GAP + LABEL_W / 2;
         const ly = Math.max(0.55, Math.min(1.3, it.cy - it.h / 2 + LABEL_H / 2));
@@ -412,7 +418,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
         const stem = new THREE.Mesh(stemGeo, fixtureMat);
         stem.position.set(fx, r.H - 0.07, fz); scene.add(stem);
         along.push([fx, fz]);
-        const stop = { it, room: r, mesh, centre: [px, it.cy, pz], n: d.n, wallDepth: d.depth, index: stops.length };
+        const stop = { it, room: r, mesh, centre: [px, it.cy, pz], n: d.n, wallDepth: d.depth, index: stops.length, shadow: sh, shadowOpacity, home: { p: mesh.position.clone(), ry: mesh.rotation.y } };
         mesh.userData.stop = stop;
         stop.label = { x: lab.position.x, y: ly, z: lab.position.z, n: d.n };
         lab.userData.labelOf = stop;
@@ -430,8 +436,10 @@ export async function openHall({ works, inner = false, md, onClose }) {
   function makePainting(it) {
     const geo = keep(new THREE.BoxGeometry(it.w, it.h, it.depth));
     const front = keep(new THREE.MeshStandardMaterial({ color: look.side, roughness: 0.62 }));
-    const m = new THREE.Mesh(geo, [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
+    const back = it.back ? keep(new THREE.MeshStandardMaterial({ color: look.side, roughness: 0.8 })) : sideMat;
+    const m = new THREE.Mesh(geo, [sideMat, sideMat, sideMat, sideMat, front, back]);
     m.userData.front = front;
+    if (it.back) m.userData.back = back;
     return m;
   }
 
@@ -532,23 +540,77 @@ export async function openHall({ works, inner = false, md, onClose }) {
   function viewFor(stop) {
     const it = stop.it, fy = THREE.MathUtils.degToRad(camera.fov);
     const fx = 2 * Math.atan(Math.tan(fy / 2) * camera.aspect);
-    const dH = it.h / 0.56 / (2 * Math.tan(fy / 2));
-    const dW = it.w / 0.84 / (2 * Math.tan(fx / 2));
+    const dH = it.h / 0.68 / (2 * Math.tan(fy / 2));
+    const dW = it.w / 0.9 / (2 * Math.tan(fx / 2));
     const d = Math.min(Math.max(dH, dW, 0.85), stop.wallDepth - 0.8);
     // The camera stays level and the frame is shifted instead (like a shift
     // lens), so the picture keeps its right angles and sits above the caption.
     const yNow = (it.cy - EYE) / (d * Math.tan(fy / 2));
-    return { x: stop.centre[0] + stop.n[0] * d, z: stop.centre[2] + stop.n[2] * d, yaw: Math.atan2(stop.n[0], stop.n[2]), pitch: 0, shift: yNow - 0.24 };
+    return { x: stop.centre[0] + stop.n[0] * d, z: stop.centre[2] + stop.n[2] * d, yaw: Math.atan2(stop.n[0], stop.n[2]), pitch: 0, shift: yNow - 0.2 };
   }
-  function focusStop(stop) {
+  function focusStop(stop, after) {
     if (!stop) return;
+    dropHeld(true);
     const v = viewFor(stop);
     setFocus(null);
-    goTo([v.x, v.z], v.yaw, v.pitch, () => setFocus(stop), v.shift);
+    goTo([v.x, v.z], v.yaw, v.pitch, () => { setFocus(stop); if (after) after(); }, v.shift);
     lastStop = stop.index;
     updateCount();
   }
   let lastStop = -1;
+  // A double-sided canvas can be taken off the wall, turned over by dragging,
+  // and hung back with a tap. The caption follows whichever side faces you.
+  let held = null;
+  function lift(stop) {
+    if (!stop.it.back) return;
+    // The canvas comes far enough off the wall to turn freely, and you step
+    // back by the same amount, so it stays the same size on screen.
+    const v = viewFor(stop);
+    const dNow = (v.x - stop.centre[0]) * stop.n[0] + (v.z - stop.centre[2]) * stop.n[2];
+    const room = Math.max(0, stop.wallDepth - 0.7 - dNow);
+    const want = stop.it.w / 2 + 0.14;
+    const back = Math.min(want, room);
+    const pull = Math.max(0.2, Math.min(want, dNow + back - 0.5));
+    held = { stop, pull, back, k: 0, dir: 1, ang: 0, tilt: 0, angT: 0, tiltT: 0, showingBack: false };
+    if (back > 0.01) goTo([v.x + stop.n[0] * back, v.z + stop.n[2] * back], v.yaw, 0, null, v.shift);
+    loadBack(stop);
+    fillInfo(stop.it.work, stop);
+  }
+  function putBack() {
+    if (!held) return;
+    held.dir = -1; held.angT = Math.round(held.ang / (Math.PI * 2)) * Math.PI * 2; held.tiltT = 0;
+    if (focus === held.stop && held.back > 0.01) { const v = viewFor(held.stop); goTo([v.x, v.z], v.yaw, 0, null, v.shift); }
+  }
+  function dropHeld(instant) {
+    if (!held) return;
+    if (!instant) { putBack(); return; }
+    const st = held.stop;
+    st.mesh.position.copy(st.home.p); st.mesh.rotation.set(0, st.home.ry, 0);
+    st.shadow.material.opacity = st.shadowOpacity;
+    held = null;
+  }
+  const _n = new THREE.Vector3();
+  function holdFrame(dt) {
+    const h = held, st = h.stop, m = st.mesh;
+    h.k = Math.min(1, Math.max(0, h.k + h.dir * dt * 1.8));
+    h.ang = damp(h.ang, h.angT, 10, dt); h.tilt = damp(h.tilt, h.tiltT, 10, dt);
+    const e = h.k * h.k * (3 - 2 * h.k);
+    m.position.set(st.home.p.x + st.n[0] * h.pull * e, st.home.p.y + 0.03 * e, st.home.p.z + st.n[2] * h.pull * e);
+    m.rotation.set(h.tilt * e, st.home.ry + h.ang * e, 0, 'YXZ');
+    st.shadow.material.opacity = st.shadowOpacity * (1 - e);
+    // Which side faces the camera?
+    _n.set(0, 0, 1).applyQuaternion(m.quaternion);
+    const back = _n.x * (pos.x - m.position.x) + _n.y * (pos.y - m.position.y) + _n.z * (pos.z - m.position.z) < 0;
+    if (back !== h.showingBack) { h.showingBack = back; if (focus === st) fillInfo(back ? st.it.back : st.it.work, st); }
+    if (h.dir < 0 && h.k === 0 && Math.abs(h.ang - h.angT) < 0.01) {
+      held = null; dropHeldDone(st);
+    }
+  }
+  function dropHeldDone(st) {
+    st.mesh.position.copy(st.home.p); st.mesh.rotation.set(0, st.home.ry, 0);
+    st.shadow.material.opacity = st.shadowOpacity;
+    if (focus === st) fillInfo(st.it.work, st);
+  }
   // Labels: a tap brings the camera down to the label, square on and close
   // enough to read; the next tap goes back to where you were.
   let reading = null;
@@ -583,7 +645,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
   }
   function step(dir) {
     if (!stops.length) return;
-    reading = null;
+    reading = null; dropHeld(true);
     let k;
     if (focus) k = focus.index + dir;
     else if (roomAt(pos.x) === 0) k = dir > 0 ? 0 : stops.length - 1; // from the vestibule: the start (or the end)
@@ -603,7 +665,12 @@ export async function openHall({ works, inner = false, md, onClose }) {
     info.hidden = !stop;
     root.classList.toggle('has-info', !!stop);
     if (!stop) { updateCount(); return; }
-    const w = stop.it.work;
+    fillInfo(stop.it.work, stop);
+    loadHi(stop);
+    updateCount();
+  }
+  function fillInfo(w, stop) {
+    info.replaceChildren();
     const title = ui('h3', 'hall-title', w.title || 'Untitled');
     info.append(title);
     const dl = ui('dl', 'hall-fields');
@@ -623,8 +690,11 @@ export async function openHall({ works, inner = false, md, onClose }) {
       }
       info.append(t);
     }
-    loadHi(stop);
-    updateCount();
+    if (stop && stop.it.back) {
+      info.append(ui('p', 'hall-note', held && held.stop === stop
+        ? (held.showingBack ? 'Back of the canvas. Drag to turn it, tap to hang it back.' : 'Drag to turn it over, tap to hang it back.')
+        : 'This canvas has a back. Tap the painting to take it off the wall.'));
+    }
   }
   function updateCount() {
     const k = focus ? focus.index : lastStop;
@@ -672,8 +742,20 @@ export async function openHall({ works, inner = false, md, onClose }) {
         if (closed || tex.get(stop) !== 'loading') { t.dispose(); return; }
         tex.set(stop, t);
         if (!(hiTex && hiTex.stop === stop && hiTex.t)) apply(stop, t);
+        if (stop.it.back) loadBack(stop);
       }).catch(() => tex.delete(stop)).finally(() => { active--; pump(); });
     }
+  }
+  function loadBack(stop) {
+    if (stop.backTex || !stop.it.back) return;
+    stop.backTex = 'loading';
+    const p = stop.it.back.image || '';
+    readImage(p.startsWith('/') ? p.slice(1) : p, 1600).then((t) => {
+      if (closed) { t.dispose(); return; }
+      stop.backTex = t;
+      const b = stop.mesh.userData.back;
+      b.map = t; b.color.set(0xffffff); b.needsUpdate = true;
+    }).catch(() => { stop.backTex = null; });
   }
   function manage() {
     const ci = roomAt(pos.x);
@@ -726,7 +808,13 @@ export async function openHall({ works, inner = false, md, onClose }) {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    if (!drag.moved) { drag.moved = true; glide = null; quiet(); }
+    if (!drag.moved) { drag.moved = true; if (!held) glide = null; quiet(); }
+    if (held && held.dir > 0) {
+      held.angT += dx * (Math.PI / Math.max(240, canvas.clientWidth * 0.45));
+      held.tiltT = Math.min(0.5, Math.max(-0.5, held.tiltT + dy * 0.004));
+      drag.x = e.clientX; drag.y = e.clientY;
+      return;
+    }
     // Grab the view: the scene follows the finger.
     const k = THREE.MathUtils.degToRad(camera.fov) / canvas.clientHeight;
     yaw += dx * k; pitch = Math.min(1.2, Math.max(-1.2, pitch + dy * k));
@@ -744,12 +832,17 @@ export async function openHall({ works, inner = false, md, onClose }) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+    if (held) { quiet(); putBack(); return; }
     if (reading) { quiet(); stopReading(); return; }
     const hit = ray.intersectObjects([...solids, ...pickables], false)[0];
     if (!hit) return;
     quiet();
     if (hit.object.userData.labelOf) { readLabel(hit.object.userData.labelOf); return; }
-    if (hit.object.userData.stop) { focusStop(hit.object.userData.stop); return; }
+    if (hit.object.userData.stop) {
+      const st = hit.object.userData.stop;
+      if (st.it.back) { if (focus === st && !glide) lift(st); else focusStop(st, () => lift(st)); return; }
+      focusStop(st); return;
+    }
     const p = hit.point;
     if (hit.object === floorMesh) { walkTo(p.x, p.z); return; }
     // A wall or bench: walk to just in front of it.
@@ -758,6 +851,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
   }
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (held) return;
     glide = null; reading = null; if (focus) setFocus(null); quiet();
     move(-e.deltaY * 0.004, 0);
   }, { passive: false });
@@ -772,12 +866,12 @@ export async function openHall({ works, inner = false, md, onClose }) {
   const keys = new Set();
   const onKey = (e) => {
     if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
-    if (e.key === 'Escape') { if (reading) stopReading(); else if (focus) setFocus(null); else close(); e.preventDefault(); return; }
+    if (e.key === 'Escape') { if (held) putBack(); else if (reading) stopReading(); else if (focus) setFocus(null); else close(); e.preventDefault(); return; }
     if (e.key === 'n' || e.key === 'PageDown' || e.key === ' ') { step(1); e.preventDefault(); return; }
     if (e.key === 'p' || e.key === 'PageUp') { step(-1); e.preventDefault(); return; }
     const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
-      keys.add(k); glide = null; reading = null; if (focus) setFocus(null); quiet(); e.preventDefault();
+      keys.add(k); glide = null; reading = null; dropHeld(true); if (focus) setFocus(null); quiet(); e.preventDefault();
     }
   };
   const onKeyUp = (e) => keys.delete(e.key.toLowerCase());
@@ -835,7 +929,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     const w = root.clientWidth, h = root.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w >= h ? 48 : 62;
+    camera.fov = w >= h ? 38 : 52;
     camera.updateProjectionMatrix();
     sizeMap();
   }
@@ -883,6 +977,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     // Lens shift: eases to the glide's target, and back to none when walking freely.
     const wantShift = glide ? (glide.i < glide.pts.length && glide.left > 1.1 ? 0 : glide.endShift) : (focus ? shift : 0);
     shift = damp(shift, wantShift, 6, dt);
+    if (held) holdFrame(dt);
     if (!glide && !reading) pos.y = damp(pos.y, EYE, 5, dt);
     camera.position.copy(pos);
     camera.rotation.set(pitch, yaw, 0);
@@ -916,6 +1011,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     window.removeEventListener('popstate', onPop);
     dropHi();
     for (const t of tex.values()) if (t && t.isTexture) t.dispose();
+    for (const st of stops) if (st.backTex && st.backTex.isTexture) st.backTex.dispose();
     for (const d of disposables) d.dispose();
     renderer.dispose();
     root.remove();
@@ -923,5 +1019,7 @@ export async function openHall({ works, inner = false, md, onClose }) {
     if (!fromPop && history.state && history.state.hall3d) history.back();
     if (onClose) onClose();
   }
-  return { close, rooms, stops, camera };
+  // Handles for scripted checks: jump to a painting without the walk.
+  const snap = (i) => { const st = stops[i], v = viewFor(st); glide = null; pos.x = v.x; pos.z = v.z; yaw = v.yaw; pitch = 0; shift = v.shift; setFocus(st); lastStop = i; };
+  return { close, rooms, stops, camera, go: (i) => focusStop(stops[i]), snap };
 }

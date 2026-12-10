@@ -604,6 +604,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .hall-fields { display: grid; grid-template-columns: max-content 1fr; column-gap: 16px; font-size: 14px; margin: 0 auto; }
 .hall-fields dt, .hall-fields dd { margin: 0; padding: 1px 0; }
 .hall-text { margin-top: 10px; font-size: 15px; }
+.hall-note { margin: 8px auto 0; font-size: 13px; }
 .hall-text a { color: var(--h-ink); }
 .hall-hint {
   position: absolute; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); transform: translateX(-50%);

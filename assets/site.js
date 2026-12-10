@@ -6,7 +6,7 @@ const VIEWS = [
   { id: 'gallery', label: 'Gallery' },
   { id: 'books', label: 'Books' },
   { id: 'shop', label: 'Shop' },
-  { id: 'study', label: '学习板' },
+  { id: 'study', label: 'Study Board' },
   { id: 'screening', label: 'Screening Room' },
 ];
 
@@ -489,7 +489,7 @@ const render = {
       if (walk.dataset.busy) return;
       walk.dataset.busy = '1';
       try {
-        const { openHall } = await import('./hall3d.js?v=2612102200');
+        const { openHall } = await import('./hall3d.js?v=2612102400');
         await openHall({ works: works.filter((w) => w.category === 'Oil'), inner, md, onClose: () => walk.focus({ preventScroll: true }) });
       } catch (err) {
         console.error(err);

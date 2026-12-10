@@ -39,6 +39,7 @@ collections:
               - { name: size, label: "尺寸（如 F60, 130.3 × 97 cm）", widget: string, required: false }
               - { name: description, label: 简介, widget: markdown, required: false }
               - { name: secret, label: 简介隐藏（点三下标题才显示）, widget: boolean, required: false }
+              - { name: backOf, label: 是哪张画的背面（填正面那张的标题；3D 展厅里不单独挂，翻过来才看到）, widget: string, required: false }
               - { name: hidden, label: 暂时隐藏, widget: boolean, default: false, required: false }
 
       - name: books

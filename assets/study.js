@@ -53,7 +53,7 @@
 
     const wrap = el('div', 'study');
     const head = el('div', 'view-head');
-    head.append(el('h1', 'view-title', '学习板'));
+    head.append(el('h1', 'view-title', 'Study Board'));
     wrap.append(head);
 
     // Input row.
