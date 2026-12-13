@@ -3,32 +3,69 @@
     {
       "id": "mxhvni7u1p3t",
       "text": "多元函数偏导计算",
-      "x": 33,
-      "y": 186,
+      "x": 629,
+      "y": 198,
       "state": 2
     },
     {
       "id": "mxlyr3g85380",
       "text": "多元隐函数求偏导",
-      "x": 279,
-      "y": 210,
+      "x": 640,
+      "y": 260,
       "state": 2
     },
     {
       "id": "mxlyri55d2ji",
       "text": "多元函数求极值",
-      "x": 272,
-      "y": 280,
-      "state": 1
+      "x": 633,
+      "y": 330,
+      "state": 2
     },
     {
       "id": "mxlyrovumke4",
       "text": "多元函数求全微分",
-      "x": 268,
-      "y": 354,
+      "x": 629,
+      "y": 404,
+      "state": 2
+    },
+    {
+      "id": "mxm36jawn1wb",
+      "text": "一元函数微分",
+      "x": 448,
+      "y": 412,
+      "state": 2
+    },
+    {
+      "id": "mxm370xiqdee",
+      "text": "多元函数微分学",
+      "x": 425,
+      "y": 305,
+      "state": 2
+    },
+    {
+      "id": "mxm3hxey7txk",
+      "text": "二重积分",
+      "x": 411,
+      "y": 586,
       "state": 0
+    },
+    {
+      "id": "mxm3ijucutfy",
+      "text": "构造拉格朗日函数",
+      "x": 854,
+      "y": 329,
+      "state": 2
     }
   ],
-  "links": [],
-  "updated": 1797173625946
+  "links": [
+    [
+      "mxm36jawn1wb",
+      "mxlyrovumke4"
+    ],
+    [
+      "mxlyri55d2ji",
+      "mxm3ijucutfy"
+    ]
+  ],
+  "updated": 1797184436634
 }
