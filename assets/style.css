@@ -652,6 +652,17 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .sb-surface.is-panning { cursor: grabbing; }
 .sb-links { position: absolute; inset: 0 auto auto 0; pointer-events: none; overflow: visible; }
 .sb-links line { stroke: var(--ink); stroke-width: 1; }
+.sb-links line.is-selected { stroke-width: 4; }
+.sb-links line.sb-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.sb-links line.sb-hit:hover { stroke: var(--ink); stroke-width: 3; }
+.sb-marquee { position: absolute; border: 1px dashed var(--ink); pointer-events: none; z-index: 4; }
+.sb-wrap.is-multi { touch-action: none; }
+.sb-wrap.is-multi .sb-surface { cursor: crosshair; }
+.sb-wrap.is-space .sb-surface { cursor: grab; }
+.sb-group { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-right: auto; font-size: 14px; }
+.sb-group .sb-n { font-weight: 700; }
+.sb-multi { font-size: 13px; padding: 1px 6px; border: 1px solid var(--rule); }
+.sb-multi.is-on { background: var(--ink); color: var(--wall); }
 .sb-links line.is-temp { stroke-dasharray: 4 4; }
 .note {
   position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 8px; max-width: 260px;
@@ -660,6 +671,7 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 }
 .note.is-dragging { cursor: grabbing; z-index: 3; }
 .note.is-selected { outline: 2px solid var(--ink); outline-offset: 0; z-index: 2; }
+.note.is-target { outline: 2px dashed var(--ink); outline-offset: 3px; z-index: 2; }
 .note-text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 2em; outline: none; }
 .note.is-editing { cursor: text; }
 .note.is-editing .note-text { -webkit-user-select: text; user-select: text; }
@@ -668,6 +680,9 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
   position: absolute; right: -5px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%;
   background: var(--ink); cursor: crosshair;
 }
+/* A bigger target than the dot itself. */
+.note-dot::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+.note-dot:hover { transform: scale(1.6); }
 @media (pointer: coarse) { .note-dot { width: 14px; height: 14px; right: -8px; margin-top: -7px; } }
 .note-del {
   position: absolute; right: 4px; top: 2px; display: none; padding: 0 2px; border: 0; background: none;
@@ -675,3 +690,4 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 }
 .note.is-selected .note-del { display: block; }
 .study-help { margin-top: 18px; font-size: 13px; max-width: 720px; }
+.study-help-line { display: block; margin-bottom: 6px; }

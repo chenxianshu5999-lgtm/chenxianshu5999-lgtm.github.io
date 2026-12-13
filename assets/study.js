@@ -51,7 +51,11 @@
     const base = published(data);
     const draft = read(DRAFT);
     let board = clean(draft || base);
-    let selected = null;
+    // Selection: any number of cards, or one link.
+    const sel = new Set();
+    let selLink = null;
+    let multi = false; // "Select" switch: taps add to the selection, touch drags a box
+    const one = () => (sel.size === 1 ? [...sel][0] : null);
 
     const wrap = el('div', 'study');
     const head = el('div', 'view-head');
@@ -88,11 +92,28 @@
     const zOut = el('button', 'study-link sb-z', '−'); zOut.type = 'button'; zOut.setAttribute('aria-label', 'Zoom out');
     const zVal = el('button', 'study-link sb-zval', '100%'); zVal.type = 'button'; zVal.title = 'Back to 100%';
     const zIn = el('button', 'study-link sb-z', '+'); zIn.type = 'button'; zIn.setAttribute('aria-label', 'Zoom in');
-    tools.append(zOut, zVal, zIn);
+    // Left of the zoom: what can be done to the current selection.
+    const group = el('span', 'sb-group');
+    const mSel = el('button', 'study-link sb-multi', 'Select'); mSel.type = 'button';
+    mSel.title = 'Keep adding to the selection: tap cards, or drag a box (also on touch)';
+    mSel.setAttribute('aria-pressed', 'false');
+    mSel.addEventListener('click', () => {
+      multi = !multi;
+      mSel.classList.toggle('is-on', multi);
+      mSel.setAttribute('aria-pressed', String(multi));
+      scroller.classList.toggle('is-multi', multi);
+    });
+    tools.append(group, mSel, zOut, zVal, zIn);
     wrap.append(tools);
     // The input sits under the board, where you are looking when you add.
     wrap.append(scroller, form, bar);
-    const help = el('p', 'study-help', 'Drag a card to move it. Tap a card to select it; a new note goes next to the selected card and is linked to it. Double-tap to edit. Tap the circle to mark progress (○ to do, ◐ in progress, ● done). Drag the small dot on a card onto another card to link or unlink them. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll; tap the percentage to go back to 100%. ⌘/Ctrl + Z undoes, ⌘/Ctrl + Shift + Z redoes.');
+    const help = el('p', 'study-help');
+    for (const t of [
+      'Cards: drag to move, double-tap to edit, tap the circle to mark progress (○ to do, ◐ in progress, ● done). A new note goes next to the selected card and is linked to it.',
+      'Selecting: drag a box on the empty board, or Shift/⌘ + tap to add or remove a card; ⌘/Ctrl + A takes everything, Esc lets go. Selected cards move together (arrow keys nudge them), and the row above the board marks, stacks, unlinks or deletes them at once. On touch, turn on Select first.',
+      'Links: drag the dot on a card, or Alt/Option + drag from anywhere on it, onto another card to link (again to unlink). Let go on the empty board to make a new linked card. With several cards selected, one drag links them all. Tap a line to select it, then Delete removes it.',
+      'Moving around: scroll, or hold Space (or the middle button) and drag. Zoom with − / +, a pinch, or Ctrl/⌘ + scroll. ⌘/Ctrl + Z undoes, ⌘/Ctrl + Shift + Z redoes.',
+    ]) help.append(el('span', 'study-help-line', t));
     wrap.append(help);
 
     const nodes = new Map();
@@ -114,7 +135,7 @@
       hi = i;
       const o = JSON.parse(hist[i]);
       board.cards = o.cards; board.links = o.links;
-      selected = null;
+      sel.clear(); selLink = null;
       build();
       write(DRAFT, dirty() ? board : null);
       drawBar(); syncCount();
@@ -142,7 +163,7 @@
       pub.addEventListener('click', publish);
       const dis = el('button', 'study-link', 'Discard'); dis.type = 'button';
       dis.addEventListener('click', () => {
-        board = clean(base); selected = null; write(DRAFT, null); build(); drawBar(); syncCount(); record();
+        board = clean(base); sel.clear(); selLink = null; write(DRAFT, null); build(); drawBar(); syncCount(); record();
       });
       bar.append(pub, el('span', 'study-sep', ' – '), dis);
     }
@@ -210,6 +231,14 @@
       const n = nodes.get(c.id);
       return [c.x + (n ? n.offsetWidth / 2 : 0), c.y + (n ? n.offsetHeight / 2 : 0)];
     }
+    const SVG = 'http://www.w3.org/2000/svg';
+    function seg(x1, y1, x2, y2, cls) {
+      const line = document.createElementNS(SVG, 'line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      if (cls) line.setAttribute('class', cls);
+      svg.append(line);
+      return line;
+    }
     function drawLinks() {
       svg.replaceChildren();
       svg.setAttribute('width', surface.offsetWidth); svg.setAttribute('height', surface.offsetHeight);
@@ -217,24 +246,87 @@
         const a = byId(l[0]), b = byId(l[1]);
         if (!a || !b) continue;
         const [x1, y1] = centre(a), [x2, y2] = centre(b);
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', x1); line.setAttribute('y1', y1); line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-        svg.append(line);
+        seg(x1, y1, x2, y2, l === selLink ? 'is-selected' : '');
+        // A wide invisible line on top takes the taps.
+        const hit = seg(x1, y1, x2, y2, 'sb-hit');
+        hit.addEventListener('pointerdown', (e) => {
+          if (e.button) return;
+          e.stopPropagation(); e.preventDefault();
+          selectLink(l);
+        });
       }
-      if (temp) {
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', temp[0]); line.setAttribute('y1', temp[1]); line.setAttribute('x2', temp[2]); line.setAttribute('y2', temp[3]);
-        line.classList.add('is-temp');
-        svg.append(line);
-      }
+      for (const t of temp) seg(t[0], t[1], t[2], t[3], 'is-temp');
     }
     function place(c) {
       const n = nodes.get(c.id);
       n.style.transform = `translate(${c.x}px, ${c.y}px)`;
     }
-    function select(id) {
-      selected = id;
-      for (const [k, n] of nodes) n.classList.toggle('is-selected', k === id);
+
+    // ---------- selection ----------
+    function paint() {
+      for (const [k, n] of nodes) n.classList.toggle('is-selected', sel.has(k));
+      drawGroup();
+    }
+    function select(ids, add) {
+      if (!add) sel.clear();
+      for (const id of [].concat(ids || [])) sel.add(id);
+      if (selLink) { selLink = null; drawLinks(); }
+      paint();
+    }
+    function toggle(id) {
+      if (sel.has(id)) sel.delete(id); else sel.add(id);
+      if (selLink) { selLink = null; drawLinks(); }
+      paint();
+    }
+    function selectLink(l) {
+      sel.clear(); selLink = l;
+      paint(); drawLinks();
+    }
+    const picked = () => board.cards.filter((c) => sel.has(c.id));
+    function drawGroup() {
+      group.replaceChildren();
+      const btn = (label, title, fn) => {
+        const b = el('button', 'study-link', label); b.type = 'button'; b.title = title;
+        b.addEventListener('click', fn);
+        return b;
+      };
+      if (selLink) {
+        group.append(el('span', 'sb-n', '1 link'), btn('Remove', 'Remove this link (Delete)', removeLink));
+        return;
+      }
+      if (sel.size < 2) return;
+      group.append(el('span', 'sb-n', `${sel.size} selected`));
+      MARKS.forEach((m, i) => group.append(btn(m, `Mark all: ${STATES[i]}`, () => {
+        for (const c of picked()) c.state = i;
+        save(); build();
+      })));
+      group.append(
+        btn('Stack', 'Line them up in a column', stack),
+        btn('Unlink', 'Remove the links between them', () => {
+          board.links = board.links.filter((l) => !(sel.has(l[0]) && sel.has(l[1])));
+          save(); drawLinks();
+        }),
+        btn('Delete', 'Delete them (Delete)', () => removeMany([...sel])),
+      );
+    }
+    // Stack: same left edge, top to bottom in their current order, even gaps.
+    function stack() {
+      const cs = picked().sort((a, b) => a.y - b.y || a.x - b.x);
+      if (cs.length < 2) return;
+      const x = Math.min(...cs.map((c) => c.x));
+      let y = cs[0].y;
+      for (const c of cs) {
+        const n = nodes.get(c.id);
+        c.x = x; c.y = Math.round(y); place(c);
+        y += (n ? n.offsetHeight : 40) + 14;
+      }
+      save(); sizeBoard(); drawLinks();
+    }
+    function removeLink() {
+      if (!selLink) return;
+      board.links = board.links.filter((l) => l !== selLink);
+      selLink = null;
+      save(); drawLinks(); paint();
     }
 
     function cardNode(c) {
@@ -259,6 +351,7 @@
       del.type = 'button';
       del.setAttribute('aria-label', 'Delete note');
       del.addEventListener('click', (e) => { e.stopPropagation(); remove(c.id); });
+      del.title = 'Delete this note';
       n.append(mark, text, dot, del);
       n.classList.toggle('is-done', c.state === 2);
 
@@ -285,14 +378,21 @@
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); text.blur(); }
         if (e.key === 'Escape') { text.textContent = c.text; text.blur(); }
       });
-      n.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) edit(); });
+      n.addEventListener('dblclick', (e) => { if (!e.target.closest('button') && !e.shiftKey && !e.metaKey && !multi) edit(); });
+      n._edit = edit;
 
-      // Dragging the card; a short tap selects it, a second tap within a moment edits.
+      // Dragging the card (and, if it is part of a selection, the rest of the
+      // selection with it); a short tap selects it, a second tap within a moment edits.
       let drag = null, lastTap = 0;
       n.addEventListener('pointerdown', (e) => {
         if (e.button || e.target.closest('button') || text.isContentEditable) return;
-        if (e.target === dot) { startLink(e, c); return; }
-        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: c.x, y: c.y, moved: false };
+        if (e.target === dot || e.altKey) { startLink(e, c); return; }
+        const ids = sel.has(c.id) ? [...sel] : [c.id];
+        drag = {
+          id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false,
+          add: e.shiftKey || e.metaKey || multi,
+          start: ids.map((id) => byId(id)).filter(Boolean).map((o) => [o, o.x, o.y]),
+        };
         n.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
@@ -300,19 +400,26 @@
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
         if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-        drag.moved = true;
-        n.classList.add('is-dragging');
-        c.x = Math.max(0, Math.round(drag.x + dx / zoom)); c.y = Math.max(0, Math.round(drag.y + dy / zoom));
-        place(c); drawLinks();
+        if (!drag.moved) {
+          drag.moved = true;
+          n.classList.add('is-dragging');
+          if (!sel.has(c.id)) select(c.id, drag.add);
+        }
+        // The whole group stops together at the top and left edges.
+        let bx = dx / zoom, by = dy / zoom;
+        for (const [, x, y] of drag.start) { bx = Math.max(bx, -x); by = Math.max(by, -y); }
+        for (const [o, x, y] of drag.start) { o.x = Math.round(x + bx); o.y = Math.round(y + by); place(o); }
+        drawLinks();
       });
       const end = (e) => {
         if (!drag || e.pointerId !== drag.id) return;
-        const moved = drag.moved;
+        const { moved, add } = drag;
         drag = null;
         n.classList.remove('is-dragging');
         if (moved) { save(); sizeBoard(); drawLinks(); return; }
+        if (add) { toggle(c.id); return; }
         const now = Date.now();
-        if (now - lastTap < 400 && selected === c.id) { edit(); lastTap = 0; return; }
+        if (now - lastTap < 400 && one() === c.id) { edit(); lastTap = 0; return; }
         lastTap = now;
         select(c.id);
       };
@@ -321,49 +428,92 @@
       return n;
     }
 
-    // Linking: drag from a card's dot to another card. Linking two cards that
-    // are already linked unlinks them.
-    let temp = null;
+    // Linking: drag from a card's dot (or Alt + drag from the card) to another
+    // card. Linking two cards that are already linked unlinks them. If the card
+    // is part of a selection, every selected card is linked to the target.
+    // Letting go on the empty board makes a new card there, already linked.
+    let temp = [];
+    const linked = (a, b) => board.links.findIndex((l) => (l[0] === a && l[1] === b) || (l[1] === a && l[0] === b));
+    const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     function startLink(e, from) {
       e.preventDefault(); e.stopPropagation();
-      const rect = () => surface.getBoundingClientRect();
-      const [fx, fy] = centre(from);
+      const from0 = sel.has(from.id) && sel.size > 1 ? picked() : [from];
+      const ids = new Set(from0.map((c) => c.id));
+      const starts = from0.map(centre);
+      const at = (ev) => { const r = surface.getBoundingClientRect(); return [(ev.clientX - r.left) / zoom, (ev.clientY - r.top) / zoom]; };
+      const under = (ev) => {
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+        const to = hit && hit.closest && hit.closest('.note');
+        return to && !ids.has(to.dataset.id) ? to : null;
+      };
+      const sx = e.clientX, sy = e.clientY;
+      let target = null;
+      const aim = (to) => {
+        if (target === to) return;
+        if (target) target.classList.remove('is-target');
+        target = to;
+        if (target) target.classList.add('is-target');
+      };
       const move = (ev) => {
-        const r = rect();
-        temp = [fx, fy, (ev.clientX - r.left) / zoom, (ev.clientY - r.top) / zoom];
+        const [x, y] = at(ev);
+        temp = starts.map(([fx, fy]) => [fx, fy, x, y]);
+        aim(under(ev));
         drawLinks();
       };
       const up = (ev) => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
-        temp = null;
-        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-        const to = hit && hit.closest && hit.closest('.note');
-        if (to && to.dataset.id !== from.id) {
-          const i = board.links.findIndex((l) => (l[0] === from.id && l[1] === to.dataset.id) || (l[1] === from.id && l[0] === to.dataset.id));
-          if (i >= 0) board.links.splice(i, 1); else board.links.push([from.id, to.dataset.id]);
+        window.removeEventListener('pointercancel', up);
+        temp = [];
+        const to = ev.type === 'pointerup' ? under(ev) : null;
+        aim(null);
+        if (to) {
+          const tid = to.dataset.id;
+          const missing = from0.filter((c) => linked(c.id, tid) < 0);
+          if (missing.length) for (const c of missing) board.links.push([c.id, tid]);
+          else for (const c of from0) board.links.splice(linked(c.id, tid), 1);
           save();
+        } else if (ev.type === 'pointerup' && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 40) {
+          const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+          if (hit && scroller.contains(hit) && !hit.closest('.note')) {
+            // Not saved until it has text; left empty, it goes away again.
+            const [x, y] = at(ev);
+            const c = { id: newId(), text: '', x: Math.max(0, Math.round(x - 20)), y: Math.max(0, Math.round(y - 18)), state: 0 };
+            board.cards.push(c);
+            for (const f of from0) board.links.push([f.id, c.id]);
+            const n = cardNode(c); nodes.set(c.id, n); surface.append(n); place(c);
+            select(c.id);
+            sizeBoard();
+            n._edit();
+          }
         }
         drawLinks();
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
       move(e);
     }
 
-    function remove(id) {
-      board.cards = board.cards.filter((c) => c.id !== id);
-      board.links = board.links.filter((l) => l[0] !== id && l[1] !== id);
-      const n = nodes.get(id); if (n) n.remove();
-      nodes.delete(id);
-      if (selected === id) selected = null;
-      save(); drawLinks(); sizeBoard();
+    function removeMany(ids) {
+      const gone = new Set(ids);
+      board.cards = board.cards.filter((c) => !gone.has(c.id));
+      board.links = board.links.filter((l) => !gone.has(l[0]) && !gone.has(l[1]));
+      for (const id of gone) {
+        const n = nodes.get(id); if (n) n.remove();
+        nodes.delete(id); sel.delete(id);
+      }
+      selLink = null;
+      save(); drawLinks(); sizeBoard(); paint();
     }
+    const remove = (id) => removeMany([id]);
 
     function build() {
       for (const n of nodes.values()) n.remove();
       nodes.clear();
       for (const c of board.cards) { const n = cardNode(c); nodes.set(c.id, n); surface.append(n); place(c); }
+      for (const id of [...sel]) if (!nodes.has(id)) sel.delete(id);
+      paint();
       requestAnimationFrame(() => { sizeBoard(); drawLinks(); });
     }
 
@@ -373,9 +523,9 @@
       e.preventDefault();
       const v = input.value.trim();
       if (!v) return;
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const id = newId();
       let x, y;
-      const parent = selected && byId(selected);
+      const parent = one() && byId(one());
       if (parent) {
         const pn = nodes.get(parent.id);
         const kids = board.links.filter((l) => l[0] === parent.id).length;
@@ -405,20 +555,53 @@
     });
     input.addEventListener('input', () => { input.style.height = ''; input.style.height = `${input.scrollHeight}px`; });
 
-    // Empty board: tap deselects; drag with a mouse pans.
-    let pan = null;
+    // Empty board: tap deselects; drag draws a selection box (Shift/⌘ adds to
+    // what is selected). Space + drag, or the middle button, pans. Touch scrolls
+    // as usual unless the Select switch is on.
+    let pan = null, box = null, space = false;
+    const marquee = el('div', 'sb-marquee');
+    const spot = (e) => { const r = surface.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
     surface.addEventListener('pointerdown', (e) => {
       if (e.target !== surface && e.target !== svg && !(e.target instanceof SVGElement)) return;
-      select(null);
-      if (e.pointerType !== 'mouse' || e.button) return;
-      pan = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
-      surface.classList.add('is-panning');
+      const ae = document.activeElement;
+      if (ae && ae.isContentEditable) ae.blur();
+      if (e.pointerType === 'mouse' && (e.button === 1 || (space && !e.button))) {
+        e.preventDefault();
+        pan = { x: e.clientX, y: e.clientY, l: scroller.scrollLeft, t: scroller.scrollTop };
+        surface.classList.add('is-panning');
+        return;
+      }
+      if (e.button) return;
+      const add = e.shiftKey || e.metaKey || multi;
+      if (e.pointerType === 'touch' && !multi) { select(null); return; }
+      e.preventDefault();
+      const [x, y] = spot(e);
+      box = { id: e.pointerId, x, y, add, keep: add ? new Set(sel) : new Set(), moved: false };
     });
     window.addEventListener('pointermove', (e) => {
-      if (!pan) return;
-      scroller.scrollLeft = pan.l - (e.clientX - pan.x); scroller.scrollTop = pan.t - (e.clientY - pan.y);
+      if (pan) { scroller.scrollLeft = pan.l - (e.clientX - pan.x); scroller.scrollTop = pan.t - (e.clientY - pan.y); return; }
+      if (!box || e.pointerId !== box.id) return;
+      const [x, y] = spot(e);
+      if (!box.moved && Math.hypot(x - box.x, y - box.y) * zoom < 5) return;
+      if (!box.moved) { box.moved = true; surface.append(marquee); }
+      const l = Math.min(x, box.x), t = Math.min(y, box.y), w = Math.abs(x - box.x), h = Math.abs(y - box.y);
+      marquee.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;border-width:${1 / zoom}px`;
+      const ids = new Set(box.keep);
+      for (const c of board.cards) {
+        const n = nodes.get(c.id);
+        if (n && c.x < l + w && c.x + n.offsetWidth > l && c.y < t + h && c.y + n.offsetHeight > t) ids.add(c.id);
+      }
+      select([...ids]);
     });
-    window.addEventListener('pointerup', () => { pan = null; surface.classList.remove('is-panning'); });
+    const endBox = (e) => {
+      pan = null; surface.classList.remove('is-panning');
+      if (!box || (e.pointerId != null && e.pointerId !== box.id)) return;
+      if (!box.moved && !box.add) select(null);
+      box = null;
+      marquee.remove();
+    };
+    window.addEventListener('pointerup', endBox);
+    window.addEventListener('pointercancel', endBox);
 
     // Zooming keeps the point under the cursor (or between the fingers) still.
     function setZoom(z, cx, cy) {
@@ -456,18 +639,37 @@
     zOut.addEventListener('click', () => setZoom(zoom / 1.25));
     zIn.addEventListener('click', () => setZoom(zoom * 1.25));
     zVal.addEventListener('click', () => setZoom(1));
+    const typing = () => document.activeElement && (document.activeElement.isContentEditable || /input|textarea/i.test(document.activeElement.tagName));
+    document.addEventListener('keyup', (e) => {
+      if (e.key === ' ') { space = false; scroller.classList.remove('is-space'); }
+    });
     document.addEventListener('keydown', (e) => {
       if (!wrap.isConnected) return;
-      // While typing, the text box keeps its own undo.
-      if (document.activeElement && (document.activeElement.isContentEditable || /input|textarea/i.test(document.activeElement.tagName))) return;
+      // While typing, the text box keeps its own keys and its own undo.
+      if (typing()) return;
       const k = e.key.toLowerCase();
-      if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y')) {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && (k === 'z' || k === 'y')) {
         e.preventDefault();
         if (k === 'y' || e.shiftKey) restore(hi + 1); else restore(hi - 1);
         return;
       }
-      if (!selected) return;
-      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(selected); }
+      if (mod && k === 'a') { e.preventDefault(); select(board.cards.map((c) => c.id)); return; }
+      if (e.key === ' ' && scroller.matches(':hover')) { e.preventDefault(); space = true; scroller.classList.add('is-space'); return; }
+      if (e.key === 'Escape') { select(null); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selLink) { e.preventDefault(); removeLink(); } else if (sel.size) { e.preventDefault(); removeMany([...sel]); }
+        return;
+      }
+      // Arrow keys nudge the selection (Shift: one pixel at a time).
+      const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (arrow && sel.size && !mod) {
+        e.preventDefault();
+        const cs = picked(), step = e.shiftKey ? 1 : 10;
+        const dx = Math.max(arrow[0] * step, -Math.min(...cs.map((c) => c.x))), dy = Math.max(arrow[1] * step, -Math.min(...cs.map((c) => c.y)));
+        for (const c of cs) { c.x += dx; c.y += dy; place(c); }
+        save(); sizeBoard(); drawLinks();
+      }
     });
 
     build();
