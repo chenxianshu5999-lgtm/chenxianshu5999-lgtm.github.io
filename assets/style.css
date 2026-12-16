@@ -964,3 +964,10 @@ body.is-ledger .board-nav a:has(+ a.nav-hidden) { border-bottom: 0; }
   .lg-shelf-unit .lg-shelf-row { min-height: 196px; }
 }
 .lg-thumb.is-missing { border: 1px dashed var(--lg-line); background: transparent; justify-content: center; align-items: center; padding: 0; }
+
+/* T3: shipping and other side costs */
+.lg-item.is-fee .lg-name { color: #666; }
+.lg-item.is-fee .lg-price { color: #666; }
+.lg-item.is-fee::before { opacity: 0.5; transform: none; background: repeating-linear-gradient(180deg, #999 0 4px, transparent 4px 7px); }
+.lg-fee-tag { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; font-size: 0.85em; letter-spacing: 0.04em; margin-right: 2px; }
+.lg-in-kind { min-width: 0; }

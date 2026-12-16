@@ -59,6 +59,7 @@
       id: String(i.id), no: +i.no || 0, name: String(i.name || ''), price: +i.price || 0,
       currency: CURRENCIES.includes(i.currency) ? i.currency : 'CNY',
       added: +i.added || 0, bought: +i.bought || 0, img: i.img ? 1 : 0,
+      ...(i.kind === 'fee' ? { kind: 'fee' } : {}),
     })),
     updated: +(b && b.updated) || 0,
     gone: [...new Set((b && b.gone || []).map(String))], // ids removed, so a merge does not bring them back
@@ -398,6 +399,12 @@
     for (const c of CURRENCIES) cur.append(new Option(c, c));
     cur.value = read(CUR) || 'CNY';
     cur.addEventListener('change', () => write(CUR, cur.value));
+    // What the line is: a title to want, or a cost paid on the side (shipping,
+    // customs, fees). A cost counts as spent at once and stays off the shelves.
+    const kind = el('select', 'lg-in lg-in-cur lg-in-kind'); kind.setAttribute('aria-label', 'Kind');
+    kind.append(new Option('Title', 'item'), new Option('Shipping / fee', 'fee'));
+    const paintKind = () => { name.placeholder = kind.value === 'fee' ? 'What it was for (e.g. shipping for …)' : 'Title (book, course, paper…)'; whenL.textContent = kind.value === 'fee' ? 'Paid' : 'Entered'; };
+    kind.addEventListener('change', () => paintKind());
     const add = el('button', 'lg-btn', 'Add'); add.type = 'submit';
     // When it was entered: now, unless changed by hand (for things bought or
     // wanted before this list existed). Untouched, it keeps following the clock.
@@ -410,8 +417,10 @@
     const nowBtn = el('button', 'lg-link lg-now', 'now'); nowBtn.type = 'button'; nowBtn.title = 'Back to the current time';
     nowBtn.addEventListener('click', () => { whenTouched = false; tick(); });
     const whenBox = el('label', 'lg-when');
-    whenBox.append(el('span', 'lg-when-l', 'Entered'), when, nowBtn);
-    form.append(row1, price, cur, whenBox, add);
+    const whenL = el('span', 'lg-when-l', 'Entered');
+    whenBox.append(whenL, when, nowBtn);
+    form.append(row1, price, cur, kind, whenBox, add);
+    paintKind();
     requestAnimationFrame(() => { form.dataset.placed = '1'; });
     const msg = el('p', 'lg-msg');
     const msgRow = el('div', 'lg-msgrow'); msgRow.append(msg, unpick);
@@ -424,11 +433,14 @@
       if (!(p >= 0)) { price.focus(); say('Price must be a number.'); return; }
       const no = book.items.reduce((m, i) => Math.max(m, i.no), 0) + 1;
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      book.items.push({ id, no, name: n, price: p, currency: cur.value, added: whenTouched ? (fromLocal(when.value) || Date.now()) : Date.now(), bought: 0, img: formImg ? 1 : 0 });
+      const at = whenTouched ? (fromLocal(when.value) || Date.now()) : Date.now();
+      const isFee = kind.value === 'fee';
+      book.items.push({ id, no, name: n, price: p, currency: cur.value, added: at, bought: isFee ? at : 0, img: formImg ? 1 : 0, ...(isFee ? { kind: 'fee' } : {}) });
+      kind.value = 'item'; paintKind();
       if (formImg) setImg(id, formImg).then(() => { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); });
       formImg = null; readRun++; auto = { name: '', price: '' }; paintPick(); unpick.hidden = true; say(''); cur.value = read(CUR) || 'CNY';
       name.value = ''; price.value = ''; whenTouched = false; tick(); name.focus();
-      if (tab === 'bought') tab = 'all';
+      if (tab === 'bought' || tab === 'fees') tab = 'all';
       commit();
     });
 
@@ -557,8 +569,12 @@
     // ---------- drawing ----------
     function draw() {
       const all = book.items;
-      const bought = all.filter((i) => i.bought);
-      const wanted = all.filter((i) => !i.bought);
+      const isFee = (i) => i.kind === 'fee';
+      const titles = all.filter((i) => !isFee(i));
+      const fees = all.filter(isFee);
+      const bought = titles.filter((i) => i.bought);
+      const wanted = titles.filter((i) => !i.bought);
+      const paid = bought.concat(fees); // everything that money went out on
 
       // Summary: spent, still wanted, monthly average of what was spent.
       summary.replaceChildren();
@@ -576,13 +592,13 @@
         if (note) c.append(el('span', 'lg-note', note));
         summary.append(c);
       };
-      cell('Spent', sumText(sums(bought, (i) => i.price)), `${bought.length} bought`, true);
+      cell('Spent', sumText(sums(paid, (i) => i.price)), `${bought.length} bought` + (fees.length ? ` · incl. shipping & fees ${sumText(sums(fees, (i) => i.price)).join(' + ')}` : ''), true);
       // How the whole list splits between bought and still wanted (rough common scale).
       const wb = bought.reduce((t, i) => t + weightOf(i), 0), ww = wanted.reduce((t, i) => t + weightOf(i), 0);
       const ratio = el('div', 'lg-ratio');
       const rb = el('span', 'lg-ratio-b');
       ratio.append(rb);
-      ratio.title = all.length ? `${Math.round((wb / (wb + ww || 1)) * 100)}% of the list's value bought` : '';
+      ratio.title = titles.length ? `${Math.round((wb / (wb + ww || 1)) * 100)}% of the list's value bought` : '';
       summary.firstChild.append(ratio);
       requestAnimationFrame(() => requestAnimationFrame(() => { rb.style.width = `${(wb / (wb + ww || 1)) * 100}%`; }));
       cell('Still wanted', sumText(sums(wanted, (i) => i.price)), `${wanted.length} waiting`);
@@ -593,13 +609,13 @@
         const a = new Date(first), b = new Date();
         span = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1;
       }
-      const avg = sums(bought, (i) => i.price / span);
+      const avg = sums(paid, (i) => i.price / span);
       cell('Per month', sumText(avg), `over ${span} ${span === 1 ? 'month' : 'months'}`);
 
       // Shelves: what has been bought on one, what is still wanted on another.
       shelf.replaceChildren();
-      if (all.length) {
-        const maxW = Math.max(1, ...all.map(weightOf));
+      if (titles.length) {
+        const maxW = Math.max(1, ...titles.map(weightOf));
         const shelfOf = (items, label, kind) => {
           const box = el('div', `lg-shelf-unit is-${kind}`);
           box.append(el('p', 'lg-shelf-note', `${label} · ${items.length}`));
@@ -633,7 +649,10 @@
 
       // Tabs.
       tabs.replaceChildren();
-      for (const [id, label, n] of [['all', 'All', all.length], ['wanted', 'Not bought', wanted.length], ['bought', 'Bought', bought.length]]) {
+      if (tab === 'fees' && !fees.length) tab = 'all';
+      const tabList = [['all', 'All', all.length], ['wanted', 'Not bought', wanted.length], ['bought', 'Bought', bought.length]];
+      if (fees.length) tabList.push(['fees', 'Shipping & fees', fees.length]);
+      for (const [id, label, n] of tabList) {
         const t = el('button', 'lg-tab'); t.type = 'button';
         t.setAttribute('role', 'tab');
         t.setAttribute('aria-selected', String(tab === id));
@@ -643,14 +662,14 @@
       }
 
       // Entries: newest first.
-      const rows = (tab === 'bought' ? bought : tab === 'wanted' ? wanted : all).slice().sort((a, b) => (b.added - a.added) || (b.no - a.no));
+      const rows = (tab === 'bought' ? bought : tab === 'wanted' ? wanted : tab === 'fees' ? fees : all).slice().sort((a, b) => (b.added - a.added) || (b.no - a.no));
       list.replaceChildren();
       if (!rows.length) {
         const e = el('li', 'lg-empty', all.length ? 'Nothing here.' : 'No entries yet. Enter a title and a price above.');
         list.append(e);
       }
       for (const i of rows) {
-        const li = el('li', 'lg-item' + (i.bought ? ' is-bought' : '') + (seen && !seen.has(i.id) ? ' is-new' : ''));
+        const li = el('li', 'lg-item' + (isFee(i) ? ' is-fee' : i.bought ? ' is-bought' : '') + (seen && !seen.has(i.id) ? ' is-new' : ''));
         li.dataset.id = i.id;
         li.style.setProperty('--c', SPINES[hash(i.id) % SPINES.length]);
         const noText = `No.${String(i.no).padStart(3, '0')}`;
@@ -673,7 +692,7 @@
           const b = el('button', 'lg-date', `${label} ${stamp(i[field])}`); b.type = 'button'; b.title = 'Change this time';
           b.addEventListener('click', () => {
             const inp = el('input', 'lg-in lg-date-in'); inp.type = 'datetime-local'; inp.value = toLocal(i[field]);
-            const done = () => { const t = fromLocal(inp.value); if (t && t !== i[field]) { i[field] = t; commit(); } else draw(); };
+            const done = () => { const t = fromLocal(inp.value); if (t && t !== i[field]) { i[field] = t; if (isFee(i)) { i.added = t; i.bought = t; } commit(); } else draw(); };
             inp.addEventListener('change', done);
             inp.addEventListener('blur', done);
             inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') draw(); });
@@ -682,8 +701,11 @@
           return b;
         };
         if (i.img) meta.append(el('span', '', `${noText} · `));
-        meta.append(dateBtn('Entered', 'added'));
-        if (i.bought) meta.append(el('span', '', ' · '), dateBtn('Bought', 'bought'));
+        if (isFee(i)) meta.append(el('span', 'lg-fee-tag', 'Shipping / fee'), el('span', '', ' · '), dateBtn('Paid', 'bought'));
+        else {
+          meta.append(dateBtn('Entered', 'added'));
+          if (i.bought) meta.append(el('span', '', ' · '), dateBtn('Bought', 'bought'));
+        }
         body.append(meta);
         const p = el('span', 'lg-price', money(i.price, i.currency));
         const acts = el('div', 'lg-acts');
@@ -696,10 +718,10 @@
           if (confirmId === i.id) { if (i.img) dropImg(i.id); book.items = book.items.filter((x) => x.id !== i.id); book.gone.push(i.id); confirmId = null; commit(); return; }
           confirmId = i.id; draw();
         });
-        acts.append(mark, del);
+        if (isFee(i)) acts.append(del); else acts.append(mark, del);
         li.append(no, body, p, acts);
         // A library acquisition stamp on what has been bought.
-        if (i.bought) {
+        if (i.bought && !isFee(i)) {
           const d = new Date(i.bought);
           const st = el('span', 'lg-stamp' + (justBought === i.id ? ' is-new' : ''));
           st.append(el('span', 'lg-stamp-a', 'Acquired'), el('span', 'lg-stamp-d', `${d.getFullYear()}·${pad(d.getMonth() + 1)}·${pad(d.getDate())}`));
@@ -711,10 +733,10 @@
 
       // Spending by month (by the month of purchase).
       months.replaceChildren();
-      if (bought.length) {
+      if (paid.length) {
         months.append(el('h2', 'lg-h2', 'By month of purchase'));
         const by = new Map();
-        for (const i of bought) {
+        for (const i of paid) {
           const k = monthKey(i.bought);
           if (!by.has(k)) by.set(k, []);
           by.get(k).push(i);
