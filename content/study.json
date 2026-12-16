@@ -3,57 +3,127 @@
     {
       "id": "mxhvni7u1p3t",
       "text": "多元函数偏导计算",
-      "x": 629,
-      "y": 198,
+      "x": 1350,
+      "y": 579,
       "state": 2
     },
     {
       "id": "mxlyr3g85380",
       "text": "多元隐函数求偏导",
-      "x": 640,
-      "y": 260,
+      "x": 1361,
+      "y": 641,
       "state": 2
     },
     {
       "id": "mxlyri55d2ji",
       "text": "多元函数求极值",
-      "x": 633,
-      "y": 330,
+      "x": 1354,
+      "y": 711,
       "state": 2
     },
     {
       "id": "mxlyrovumke4",
       "text": "多元函数求全微分",
-      "x": 629,
-      "y": 404,
+      "x": 1350,
+      "y": 785,
       "state": 2
     },
     {
       "id": "mxm36jawn1wb",
       "text": "一元函数微分",
-      "x": 448,
-      "y": 412,
+      "x": 1169,
+      "y": 793,
       "state": 2
     },
     {
       "id": "mxm370xiqdee",
       "text": "多元函数微分学",
-      "x": 425,
-      "y": 305,
+      "x": 1146,
+      "y": 686,
       "state": 2
     },
     {
       "id": "mxm3hxey7txk",
       "text": "二重积分",
-      "x": 411,
-      "y": 586,
-      "state": 0
+      "x": 1132,
+      "y": 967,
+      "state": 1
     },
     {
       "id": "mxm3ijucutfy",
       "text": "构造拉格朗日函数",
-      "x": 854,
-      "y": 329,
+      "x": 1575,
+      "y": 710,
+      "state": 2
+    },
+    {
+      "id": "mxq6d33ryl9v",
+      "text": "极限",
+      "x": 267,
+      "y": 637,
+      "state": 1
+    },
+    {
+      "id": "mxq6dqi5hg6x",
+      "text": "函数极限七种类型",
+      "x": 579,
+      "y": 436,
+      "state": 2
+    },
+    {
+      "id": "mxqc086xtbxx",
+      "text": "函数求极限",
+      "x": 379,
+      "y": 489,
+      "state": 1
+    },
+    {
+      "id": "mxqc19nhksuk",
+      "text": "8个常见等价无穷小",
+      "x": 583,
+      "y": 480,
+      "state": 2
+    },
+    {
+      "id": "mxqc1yi7ts11",
+      "text": "数列求极限",
+      "x": 413,
+      "y": 581,
+      "state": 2
+    },
+    {
+      "id": "mxqduqm45ma2",
+      "text": "求n项和数列极限",
+      "x": 616,
+      "y": 589,
+      "state": 2
+    },
+    {
+      "id": "mxqdut74u9yq",
+      "text": "夹逼准则",
+      "x": 828,
+      "y": 612,
+      "state": 2
+    },
+    {
+      "id": "mxqj8xsiwxzv",
+      "text": "放缩法",
+      "x": 829,
+      "y": 568,
+      "state": 2
+    },
+    {
+      "id": "mxqj9p039ycv",
+      "text": "给定递推式",
+      "x": 710,
+      "y": 684,
+      "state": 2
+    },
+    {
+      "id": "mxqja2trsd0s",
+      "text": "单调有界原理",
+      "x": 865,
+      "y": 684,
       "state": 2
     }
   ],
@@ -65,7 +135,59 @@
     [
       "mxlyri55d2ji",
       "mxm3ijucutfy"
+    ],
+    [
+      "mxq6dqi5hg6x",
+      "mxqc086xtbxx"
+    ],
+    [
+      "mxq6d33ryl9v",
+      "mxqc086xtbxx"
+    ],
+    [
+      "mxqc086xtbxx",
+      "mxqc19nhksuk"
+    ],
+    [
+      "mxq6d33ryl9v",
+      "mxqc1yi7ts11"
+    ],
+    [
+      "mxm370xiqdee",
+      "mxlyrovumke4"
+    ],
+    [
+      "mxm370xiqdee",
+      "mxlyri55d2ji"
+    ],
+    [
+      "mxm370xiqdee",
+      "mxlyr3g85380"
+    ],
+    [
+      "mxm370xiqdee",
+      "mxhvni7u1p3t"
+    ],
+    [
+      "mxqduqm45ma2",
+      "mxqdut74u9yq"
+    ],
+    [
+      "mxqc1yi7ts11",
+      "mxqduqm45ma2"
+    ],
+    [
+      "mxqduqm45ma2",
+      "mxqj8xsiwxzv"
+    ],
+    [
+      "mxqj9p039ycv",
+      "mxqja2trsd0s"
+    ],
+    [
+      "mxqduqm45ma2",
+      "mxqj9p039ycv"
     ]
   ],
-  "updated": 1797184436634
+  "updated": 1797456161389
 }
