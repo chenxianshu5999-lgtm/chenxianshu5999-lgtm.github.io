@@ -61,7 +61,24 @@
       added: +i.added || 0, bought: +i.bought || 0, img: i.img ? 1 : 0,
     })),
     updated: +(b && b.updated) || 0,
+    gone: [...new Set((b && b.gone || []).map(String))], // ids removed, so a merge does not bring them back
   });
+  // Two copies of the list (this device's and the published one) become one:
+  // every entry from either, the newer copy winning where both have it,
+  // minus anything removed on either side.
+  function merge(a, b) {
+    const newer = a.updated >= b.updated ? a : b, older = newer === a ? b : a;
+    const gone = new Set([...a.gone, ...b.gone]);
+    const out = new Map();
+    for (const i of older.items) if (!gone.has(i.id)) out.set(i.id, i);
+    for (const i of newer.items) if (!gone.has(i.id)) out.set(i.id, i);
+    const items = [...out.values()];
+    // Entries made on two devices can share a number; renumber the later ones.
+    const used = new Set();
+    let top = items.reduce((m, i) => Math.max(m, i.no), 0);
+    for (const i of items.slice().sort((x, y) => x.added - y.added)) { if (used.has(i.no)) i.no = ++top; used.add(i.no); }
+    return { items, gone: [...gone], updated: newer.updated };
+  }
   function token() {
     try {
       const u = JSON.parse(localStorage.getItem('sveltia-cms.user') || 'null');
@@ -218,9 +235,10 @@
           const raw = await derive(i.value, fromB64(file.salt), +file.iter || ITER);
           const plain = await open(raw, file.data);
           const key = { salt: file.salt, iter: +file.iter || ITER, raw: toB64(raw) };
+          const prev = read(DEVKEY);
           write(DEVKEY, key);
           gate.remove();
-          ledger(wrap, file, clean(plain), key);
+          ledger(wrap, file, clean(plain), key, false, prev);
         } catch { m.textContent = 'Wrong key.'; i.select(); }
       });
       setTimeout(() => i.focus(), 0);
@@ -254,10 +272,14 @@
     }
   }
 
-  function ledger(wrap, file, site, key, fresh) {
+  function ledger(wrap, file, site, key, fresh, prevKey) {
     const local = read(LOCAL);
     const lc = local && clean(local);
-    let book = clean(lc && lc.updated > site.updated && file.salt === key.salt ? lc : site);
+    let book = clean(lc ? merge(clean(lc), clean(site)) : site);
+    // If this device holds entries the published copy lacks (made before it
+    // could sync), the merged list is newer and goes out at the next sync.
+    const sameAs = (x, y) => JSON.stringify(x.items.map((i) => i.id).sort()) === JSON.stringify(y.items.map((i) => i.id).sort());
+    if (lc && !sameAs(book, site)) book.updated = Date.now();
     if (fresh) book.updated = Date.now();
     let tab = 'all';
     let confirmId = null;
@@ -266,6 +288,17 @@
     let later = !!read('substanz-t3-later'); // 'Later' to the token prompt: don't ask again on this device
     const imgCache = new Map(); // id -> data URL, this visit
     const queue = read(IMGQ) || {};
+    // Photos waiting to upload may have been sealed with this device's earlier
+    // key; seal them again with the current one before they go out.
+    const resealing = (async () => {
+      for (const [id, t] of Object.entries(queue)) {
+        if (!t) continue;
+        try { await open(fromB64(key.raw), t); continue; } catch { /* not this key */ }
+        try { const v = prevKey && await open(fromB64(prevKey.raw), t); if (v) { queue[id] = await seal(fromB64(key.raw), v); continue; } } catch { /* nor that one */ }
+        delete queue[id];
+      }
+      write(IMGQ, queue);
+    })();
     const saveQ = () => write(IMGQ, queue);
     async function getImg(id, k = key) {
       if (imgCache.has(id) && k === key) return imgCache.get(id);
@@ -288,7 +321,8 @@
     let sharedSealed = file.tk || '';
     let shared = '';
     const tok = () => token() || shared;
-    if (sharedSealed) open(fromB64(key.raw), sharedSealed).then((v) => { shared = (v && v.t) || ''; drawSync(); if (pending()) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 800); } }, () => {});
+    let shareStopped = false;
+    const sharedReady = sharedSealed ? open(fromB64(key.raw), sharedSealed).then((v) => { shared = (v && v.t) || ''; }, () => {}) : Promise.resolve();
     const pending = () => book.updated > site.updated || Object.keys(queue).length > 0;
 
     // ---------- summary ----------
@@ -422,12 +456,12 @@
     }
     async function push() {
       if (pushing) return;
+      await resealing;
+      await sharedReady;
       const t = tok();
       if (!t) { askToken(); return; }
       pushing = true;
       drawSync('Syncing…');
-      const out = { items: book.items, updated: book.updated };
-      const text = JSON.stringify({ v: 1, salt: key.salt, iter: key.iter || ITER, updated: out.updated, data: await seal(fromB64(key.raw), out), ...(sharedSealed ? { tk: sharedSealed } : {}) }, null, 2) + '\n';
       const api = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
       const hdr = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json' };
       try {
@@ -448,13 +482,32 @@
         }
         const now = await fetch(`${api}?ref=${BRANCH}&t=${Date.now()}`, { headers: hdr, cache: 'no-store' });
         if (now.status === 401) { refused(t); return; }
-        const sha = now.ok ? (await now.json()).sha : undefined;
+        const cur = now.ok ? await now.json() : null;
+        const sha = cur ? cur.sha : undefined;
+        // What is published right now may hold changes from another device:
+        // fold them in first. If it was locked with a different key, stop
+        // rather than overwrite it.
+        let remote = null;
+        try { remote = cur && cur.content ? JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g, ''))))) : null; } catch { remote = null; }
+        if (remote && remote.data && remote.salt !== key.salt) {
+          pushing = false;
+          drawSync('The list was locked again with a different key on another device. Reload this page and enter that key; nothing here is lost.');
+          return;
+        }
+        if (remote && remote.data && +remote.updated !== site.updated) {
+          const theirs = clean(await open(fromB64(key.raw), remote.data));
+          const mixed = clean(merge(clean(book), theirs));
+          if (!sameAs(mixed, book) || mixed.gone.length !== book.gone.length) { mixed.updated = Math.max(Date.now(), book.updated); book = mixed; write(LOCAL, book); draw(); }
+          if (remote.tk && !sharedSealed && !shareStopped) sharedSealed = remote.tk;
+        }
+        const out = { items: book.items, gone: book.gone, updated: book.updated };
+        const text = JSON.stringify({ v: 1, salt: key.salt, iter: key.iter || ITER, updated: out.updated, data: await seal(fromB64(key.raw), out), ...(sharedSealed ? { tk: sharedSealed } : {}) }, null, 2) + '\n';
         const res = await fetch(api, {
           method: 'PUT', headers: hdr,
           body: JSON.stringify({ message: 'T3 ledger update', content: btoa(unescape(encodeURIComponent(text))), branch: BRANCH, ...(sha ? { sha } : {}) }),
         });
         if (!res.ok) throw new Error(String(res.status));
-        site.items = JSON.parse(JSON.stringify(out.items)); site.updated = out.updated;
+        site.items = JSON.parse(JSON.stringify(out.items)); site.gone = out.gone.slice(); site.updated = out.updated;
         drawSync();
       } catch (e) {
         drawSync(`Could not sync (${e.message}). Everything is still kept in this browser.`);
@@ -615,7 +668,7 @@
         const del = el('button', 'lg-link lg-del', confirmId === i.id ? 'Remove?' : '×'); del.type = 'button';
         del.title = 'Remove entry';
         del.addEventListener('click', () => {
-          if (confirmId === i.id) { if (i.img) dropImg(i.id); book.items = book.items.filter((x) => x.id !== i.id); confirmId = null; commit(); return; }
+          if (confirmId === i.id) { if (i.img) dropImg(i.id); book.items = book.items.filter((x) => x.id !== i.id); book.gone.push(i.id); confirmId = null; commit(); return; }
           confirmId = i.id; draw();
         });
         acts.append(mark, del);
@@ -667,7 +720,7 @@
     keyLine.append(ck, el('span', '', '  ·  '), sh);
     const paintSh = () => { sh.textContent = sharedSealed ? 'Editing shared with the key · stop' : 'Share editing'; };
     sh.addEventListener('click', () => {
-      if (sharedSealed) { sharedSealed = ''; if (!token()) shared = ''; paintSh(); commit(); return; }
+      if (sharedSealed) { sharedSealed = ''; shareStopped = true; if (!token()) shared = ''; paintSh(); commit(); return; }
       keyLine.replaceChildren();
       const f = el('form', 'lg-token');
       f.append(el('span', '', 'Paste a GitHub token that can write to this site only (a fine-grained token for this one repository, Contents: read and write). It is sealed with the key and travels with the list:'));
@@ -680,7 +733,7 @@
         e.preventDefault();
         const v = i.value.trim();
         if (!v) return;
-        shared = v; sharedSealed = await seal(fromB64(key.raw), { t: v });
+        shared = v; shareStopped = false; sharedSealed = await seal(fromB64(key.raw), { t: v });
         paintSh(); keyLine.replaceChildren(ck, el('span', '', '  ·  '), sh);
         commit();
       });
@@ -753,7 +806,7 @@
 
     draw();
     if (fresh) commit();
-    else if (Object.keys(queue).length) pushTimer = setTimeout(push, 1500);
+    else if (pending()) pushTimer = setTimeout(push, 1500);
   }
 
   window.T3Ledger = { render };
