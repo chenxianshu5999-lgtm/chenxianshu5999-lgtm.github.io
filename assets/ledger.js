@@ -707,7 +707,27 @@
           if (i.bought) meta.append(el('span', '', ' · '), dateBtn('Bought', 'bought'));
         }
         body.append(meta);
-        const p = el('span', 'lg-price', money(i.price, i.currency));
+        // The price can be corrected too: tap it, type the amount, Enter.
+        const p = el('button', 'lg-price lg-price-btn', money(i.price, i.currency)); p.type = 'button'; p.title = 'Change the price';
+        p.addEventListener('click', () => {
+          const box = el('span', 'lg-price-edit');
+          const inp = el('input', 'lg-in lg-price-in'); inp.inputMode = 'decimal'; inp.value = String(i.price); inp.setAttribute('aria-label', 'Price');
+          const cs = el('select', 'lg-in lg-price-cur'); cs.setAttribute('aria-label', 'Currency');
+          for (const c of CURRENCIES) cs.append(new Option(c, c));
+          cs.value = i.currency;
+          box.append(cs, inp);
+          let over = false;
+          const done = (keep) => {
+            if (over) return; over = true;
+            const v = parseFloat(inp.value.replace(/[,，\s¥￥]/g, ''));
+            if (keep && v >= 0 && (v !== i.price || cs.value !== i.currency)) { i.price = v; i.currency = cs.value; commit(); } else draw();
+          };
+          // Leaving both fields saves; moving between them does not.
+          const out = () => setTimeout(() => { if (!box.contains(document.activeElement)) done(true); }, 0);
+          inp.addEventListener('blur', out); cs.addEventListener('blur', out);
+          box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); });
+          p.replaceWith(box); inp.focus(); inp.select();
+        });
         const acts = el('div', 'lg-acts');
         const mark = el('button', 'lg-mark', i.bought ? '● Bought' : '○ Mark bought'); mark.type = 'button';
         mark.title = i.bought ? 'Undo: back to not bought' : 'Mark as bought';
