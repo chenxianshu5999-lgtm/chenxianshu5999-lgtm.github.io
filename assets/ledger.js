@@ -283,6 +283,12 @@
     }
     async function setImg(id, d) { imgCache.set(id, d); queue[id] = await seal(fromB64(key.raw), { d }); saveQ(); }
     function dropImg(id) { imgCache.delete(id); queue[id] = null; saveQ(); }
+    // Editing for anyone with the key: a GitHub token sealed with the key and
+    // kept inside the list itself (field tk). Opened only in memory, never stored.
+    let sharedSealed = file.tk || '';
+    let shared = '';
+    const tok = () => token() || shared;
+    if (sharedSealed) open(fromB64(key.raw), sharedSealed).then((v) => { shared = (v && v.t) || ''; drawSync(); if (pending()) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 800); } }, () => {});
     const pending = () => book.updated > site.updated || Object.keys(queue).length > 0;
 
     // ---------- summary ----------
@@ -393,7 +399,7 @@
       write(LOCAL, book);
       draw();
       clearTimeout(pushTimer);
-      if (!token() && later) { drawSync(); return; }
+      if (!tok() && later) { drawSync(); return; }
       pushTimer = setTimeout(push, 1500);
     }
 
@@ -409,14 +415,19 @@
       b.addEventListener('click', push);
       syncLine.append(b);
     }
+    function refused(t) {
+      pushing = false;
+      if (t === shared && !token()) { shared = ''; drawSync('The shared editing token no longer works. Set a new one with “Share editing” below.'); return; }
+      localStorage.removeItem(TOKEN); askToken('That token was not accepted. Paste a new one:');
+    }
     async function push() {
       if (pushing) return;
-      const t = token();
+      const t = tok();
       if (!t) { askToken(); return; }
       pushing = true;
       drawSync('Syncing…');
       const out = { items: book.items, updated: book.updated };
-      const text = JSON.stringify({ v: 1, salt: key.salt, iter: key.iter || ITER, updated: out.updated, data: await seal(fromB64(key.raw), out) }, null, 2) + '\n';
+      const text = JSON.stringify({ v: 1, salt: key.salt, iter: key.iter || ITER, updated: out.updated, data: await seal(fromB64(key.raw), out), ...(sharedSealed ? { tk: sharedSealed } : {}) }, null, 2) + '\n';
       const api = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
       const hdr = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json' };
       try {
@@ -424,7 +435,7 @@
         for (const [id, sealed] of Object.entries(queue)) {
           const ia = `https://api.github.com/repos/${REPO}/contents/${IMGDIR}/${id}.txt`;
           const ic = await fetch(`${ia}?ref=${BRANCH}&t=${Date.now()}`, { headers: hdr, cache: 'no-store' });
-          if (ic.status === 401) { localStorage.removeItem(TOKEN); pushing = false; askToken('That token was not accepted. Paste a new one:'); return; }
+          if (ic.status === 401) { refused(t); return; }
           const isha = ic.ok ? (await ic.json()).sha : undefined;
           let r = { ok: true };
           if (sealed === null) {
@@ -436,7 +447,7 @@
           if (queue[id] === sealed) { delete queue[id]; saveQ(); }
         }
         const now = await fetch(`${api}?ref=${BRANCH}&t=${Date.now()}`, { headers: hdr, cache: 'no-store' });
-        if (now.status === 401) { localStorage.removeItem(TOKEN); pushing = false; askToken('That token was not accepted. Paste a new one:'); return; }
+        if (now.status === 401) { refused(t); return; }
         const sha = now.ok ? (await now.json()).sha : undefined;
         const res = await fetch(api, {
           method: 'PUT', headers: hdr,
@@ -651,7 +662,30 @@
     // Change the key: a new salt, so every other device locks until given the new key.
     const keyLine = el('p', 'lg-sync');
     const ck = el('button', 'lg-link', 'Change key'); ck.type = 'button';
-    keyLine.append(ck);
+    const sh = el('button', 'lg-link', sharedSealed ? 'Editing shared with the key · stop' : 'Share editing'); sh.type = 'button';
+    sh.title = 'Let anyone who enters the key also add and change entries, without a token of their own';
+    keyLine.append(ck, el('span', '', '  ·  '), sh);
+    const paintSh = () => { sh.textContent = sharedSealed ? 'Editing shared with the key · stop' : 'Share editing'; };
+    sh.addEventListener('click', () => {
+      if (sharedSealed) { sharedSealed = ''; if (!token()) shared = ''; paintSh(); commit(); return; }
+      keyLine.replaceChildren();
+      const f = el('form', 'lg-token');
+      f.append(el('span', '', 'Paste a GitHub token that can write to this site only (a fine-grained token for this one repository, Contents: read and write). It is sealed with the key and travels with the list:'));
+      const i = el('input', 'lg-in'); i.type = 'password'; i.autocomplete = 'off'; i.value = token();
+      const ok = el('button', 'lg-btn', 'Share'); ok.type = 'submit';
+      const no = el('button', 'lg-link', 'Cancel'); no.type = 'button';
+      no.addEventListener('click', () => { keyLine.replaceChildren(ck, el('span', '', '  ·  '), sh); });
+      f.append(i, ok, no); keyLine.append(f);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const v = i.value.trim();
+        if (!v) return;
+        shared = v; sharedSealed = await seal(fromB64(key.raw), { t: v });
+        paintSh(); keyLine.replaceChildren(ck, el('span', '', '  ·  '), sh);
+        commit();
+      });
+      i.focus();
+    });
     wrap.append(keyLine);
     ck.addEventListener('click', () => {
       keyLine.replaceChildren();
@@ -662,7 +696,7 @@
       const no = el('button', 'lg-link', 'Cancel'); no.type = 'button';
       const m = el('span', '');
       f.append(a, c, ok, no, m); keyLine.append(f);
-      no.addEventListener('click', () => { keyLine.replaceChildren(ck); });
+      no.addEventListener('click', () => { keyLine.replaceChildren(ck, el('span', '', '  ·  '), sh); });
       f.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!a.value) return;
@@ -676,7 +710,8 @@
         key = { salt: toB64(salt), iter: ITER, raw: toB64(raw) };
         write(DEVKEY, key);
         for (const [id, d] of photos) if (d) await setImg(id, d);
-        keyLine.replaceChildren(ck);
+        if (shared) sharedSealed = await seal(fromB64(key.raw), { t: shared });
+        keyLine.replaceChildren(ck, el('span', '', '  ·  '), sh);
         commit();
       });
       a.focus();
