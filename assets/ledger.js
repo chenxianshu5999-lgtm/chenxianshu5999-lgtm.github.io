@@ -188,12 +188,17 @@
     wrap.append(gate);
 
     const dk = read(DEVKEY);
+    // Ask the browser to keep this site's storage (the remembered key) instead of clearing it under pressure.
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* ignore */ }
     if (file.data && dk && dk.salt === file.salt) {
       open(fromB64(dk.raw), file.data).then(
         (plain) => { gate.remove(); ledger(wrap, file, clean(plain), dk); },
         () => lockScreen(),
       );
     } else if (file.data) lockScreen();
+    // Nothing published yet, but this device already chose a key (it has not
+    // synced, or the host has not caught up): open with what is kept here.
+    else if (dk && read(LOCAL)) { gate.remove(); ledger(wrap, {}, clean(read(LOCAL)), dk, true); }
     else setScreen();
     return wrap;
 
@@ -258,7 +263,7 @@
     let confirmId = null;
     let pushTimer = 0;
     let pushing = false;
-    let later = false; // the visitor said 'Later' to the token prompt this visit
+    let later = !!read('substanz-t3-later'); // 'Later' to the token prompt: don't ask again on this device
     const imgCache = new Map(); // id -> data URL, this visit
     const queue = read(IMGQ) || {};
     const saveQ = () => write(IMGQ, queue);
@@ -454,7 +459,7 @@
       const i = el('input', 'lg-in'); i.type = 'password'; i.autocomplete = 'off';
       const ok = el('button', 'lg-btn', 'Sync'); ok.type = 'submit';
       const no = el('button', 'lg-link', 'Later'); no.type = 'button';
-      no.addEventListener('click', () => { later = true; drawSync(); });
+      no.addEventListener('click', () => { later = true; write('substanz-t3-later', true); drawSync(); });
       f.append(i, ok, no);
       f.addEventListener('submit', (e) => {
         e.preventDefault();
