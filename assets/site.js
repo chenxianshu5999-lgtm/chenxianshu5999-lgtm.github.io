@@ -1197,6 +1197,9 @@ const render = {
     return f;
   },
 
+  // Hidden room: T3, a register of paid knowledge wanted and bought (assets/ledger.js).
+  t3(data) { return window.T3Ledger ? T3Ledger.render(data) : el('p', 'empty', 'T3 could not load.'); },
+
   // Hidden room: the downlink screen of the Qiyesi space telescope, reached
   // from its row in the register. With no footage set it stays a dead screen.
   telescope(data) {
@@ -1349,9 +1352,9 @@ let T1_STATE = null;
 // Once seen through, it stays 'finished' for the visit: going in again and
 // leaving early does not bring the taunt back.
 window.substanzT1 = (state) => { if (T1_STATE !== 'finished') T1_STATE = state; };
-const HIDDEN = { 'inner-gallery': 'Gallery', registry: 'Register', 'phantom-limb': 'Phantom Limb', t0: 'T0', t1: 'T1', t2: 'T2', telescope: 'Qiyesi Telescope' };
+const HIDDEN = { 'inner-gallery': 'Gallery', registry: 'Register', 'phantom-limb': 'Phantom Limb', t0: 'T0', t1: 'T1', t2: 'T2', t3: 'T3', telescope: 'Qiyesi Telescope' };
 // Hidden rooms that get a row in the left menu, shown only inside the black side.
-const HIDDEN_NAV = ['t0', 't2'];
+const HIDDEN_NAV = ['t0', 't2', 't3'];
 
 // Music bar in the top-right corner. Tracks come from content/music.json.
 // Browsers refuse to start sound before the visitor has touched the page, so
@@ -1418,7 +1421,7 @@ function startPlayer(music) {
 }
 
 (async () => {
-  const names = ['settings', 'menu', 'home', 'gallery', 'books', 'shop', 'screening', 'demo', 'music', 'registry', 'readers', 't0', 'telescope', 'study'];
+  const names = ['settings', 'menu', 'home', 'gallery', 'books', 'shop', 'screening', 'demo', 'music', 'registry', 'readers', 't0', 'telescope', 'study', 'wishlist'];
   const loaded = await Promise.all(names.map(load));
   const data = Object.fromEntries(names.map((n, i) => [n, loaded[i] || {}]));
   const s = data.settings;

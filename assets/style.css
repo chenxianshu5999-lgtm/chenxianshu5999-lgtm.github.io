@@ -691,3 +691,91 @@ body:not(.is-hidden-room) .board-nav a:has(+ a.nav-hidden) { border-bottom: 1px 
 .note.is-selected .note-del { display: block; }
 .study-help { margin-top: 18px; font-size: 13px; max-width: 720px; }
 .study-help-line { display: block; margin-bottom: 6px; }
+
+/* ---------- T3: paid-knowledge register (assets/ledger.js) ---------- */
+/* A library acquisitions ledger: serif titles, monospaced numbers and stamps. */
+.ledger { max-width: 880px; }
+.ledger .view-title, .lg-name { font-family: "Noto Serif SC", "Songti SC", serif; }
+.ledger .view-title { font-weight: 600; letter-spacing: 0; }
+.lg-kicker, .lg-label, .lg-no, .lg-meta, .lg-price, .lg-figure, .lg-tab-n, .lg-mkey, .lg-mval, .lg-mn, .lg-in-price, .lg-in-cur {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums;
+}
+.lg-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 14px; }
+
+.lg-summary { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.lg-cell { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; min-width: 0; }
+.lg-cell + .lg-cell { border-left: 1px solid var(--rule); }
+.lg-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
+.lg-figure { font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.lg-note { font-size: 13px; margin-top: 6px; }
+
+.lg-form { display: flex; gap: 8px; margin-top: 32px; }
+.lg-in {
+  min-width: 0; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 0;
+  background: var(--wall); color: var(--ink); font: inherit; font-size: 16px;
+}
+.lg-in:focus { outline: 2px solid var(--call); outline-offset: -1px; }
+.lg-in::placeholder { color: var(--ink); opacity: 0.55; }
+.lg-in-name { flex: 1 1 auto; }
+.lg-in-price { flex: 0 0 120px; }
+.lg-in-cur { flex: 0 0 auto; appearance: none; -webkit-appearance: none; padding-right: 11px; cursor: pointer; }
+.lg-btn {
+  padding: 9px 18px; border: 1px solid var(--rule); background: var(--ink); color: var(--wall);
+  font: inherit; font-size: 15px; cursor: pointer; border-radius: 0;
+}
+.lg-btn:hover { background: var(--wall); color: var(--ink); }
+.lg-msg { min-height: 22px; margin-top: 6px; font-size: 14px; }
+.lg-link { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.lg-tabs { display: flex; gap: 28px; margin-top: 24px; border-bottom: 2px solid var(--ink); }
+.lg-tab {
+  padding: 8px 0 10px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px;
+  cursor: pointer; display: flex; gap: 8px; align-items: baseline; border-bottom: 3px solid transparent; margin-bottom: -2px;
+}
+.lg-tab[aria-selected="true"] { font-weight: 700; border-bottom-color: var(--ink); }
+.lg-tab-n { font-size: 12px; font-weight: 400; }
+
+.lg-list { list-style: none; padding: 0; margin: 0; }
+.lg-item {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 4px 20px; align-items: baseline;
+  padding: 16px 0; border-bottom: 1px solid var(--rule);
+}
+.lg-no { font-size: 12px; }
+.lg-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lg-name { font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.lg-meta { font-size: 12px; }
+.lg-price { font-size: 16px; white-space: nowrap; }
+.lg-acts { display: flex; gap: 14px; align-items: baseline; }
+.lg-mark { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.lg-mark:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lg-del { text-decoration: none; font-size: 16px; min-width: 1.2em; text-align: center; }
+.lg-item.is-bought .lg-mark { font-weight: 700; }
+.lg-empty { padding: 24px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+
+.lg-months { margin-top: 56px; }
+.lg-h2 { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.lg-mtable { list-style: none; padding: 0; }
+.lg-mrow { display: grid; grid-template-columns: 76px minmax(40px, 1fr) auto 28px; gap: 16px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.lg-mbar { height: 1px; position: relative; }
+.lg-mbar::before { content: ""; position: absolute; left: 0; top: -1px; height: 3px; width: var(--w); background: var(--ink); }
+.lg-mn { text-align: right; font-size: 12px; }
+.lg-sync { margin-top: 28px; font-size: 13px; min-height: 20px; }
+.lg-token { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.lg-token .lg-in { flex: 0 1 260px; }
+
+@media (max-width: 720px) {
+  .lg-summary { grid-template-columns: 1fr; }
+  .lg-cell + .lg-cell { border-left: 0; border-top: 1px solid var(--rule); }
+  .lg-cell { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 0; }
+  .lg-label { flex: 0 0 100%; margin-bottom: 0; }
+  .lg-figure { font-size: 18px; }
+  .lg-note { margin-top: 0; }
+  .lg-form { flex-wrap: wrap; }
+  .lg-in-name { flex: 1 1 100%; }
+  .lg-in-price { flex: 1 1 0; }
+  .lg-btn { padding: 9px 14px; }
+  .lg-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .lg-no { grid-column: 1 / -1; }
+  .lg-acts { grid-column: 1 / -1; justify-content: space-between; }
+  .lg-mrow { grid-template-columns: 64px minmax(24px, 1fr) auto 20px; gap: 10px; }
+}
