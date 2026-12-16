@@ -507,36 +507,39 @@
       const avg = sums(bought, (i) => i.price / span);
       cell('Per month', sumText(avg), `over ${span} ${span === 1 ? 'month' : 'months'}`);
 
-      // Shelf.
+      // Shelves: what has been bought on one, what is still wanted on another.
       shelf.replaceChildren();
       if (all.length) {
-        const row = el('div', 'lg-shelf-row');
         const maxW = Math.max(1, ...all.map(weightOf));
-        const order = all.slice().sort((a, b) => (a.bought ? 0 : 1) - (b.bought ? 0 : 1) || (a.bought || a.added) - (b.bought || b.added));
-        order.forEach((i, n) => {
-          const h = hash(i.id);
-          const sp = el('button', 'lg-spine' + (i.bought ? ' is-bought' : ''));
-          sp.type = 'button';
-          sp.style.setProperty('--c', SPINES[h % SPINES.length]);
-          sp.style.setProperty('--w', `${Math.round(30 + 34 * Math.sqrt(weightOf(i) / maxW))}px`);
-          sp.style.setProperty('--h', `${150 + (h >>> 4) % 56}px`);
-          sp.style.setProperty('--tilt', !i.bought && n === order.length - 1 && order.length > 2 ? '-7deg' : '0deg');
-          sp.style.setProperty('--d', `${Math.min(n, 30) * 25}ms`);
-          if (seen && !seen.has(i.id)) sp.classList.add('is-new');
-          if (justBought === i.id) sp.classList.add('is-drop');
-          sp.append(el('span', 'lg-spine-t', i.name));
-          sp.title = `${i.name} — ${money(i.price, i.currency)}${i.bought ? ' (bought)' : ''}`;
-          sp.addEventListener('click', () => {
-            const target = list.querySelector(`[data-id="${i.id}"]`);
-            if (!target) { tab = 'all'; draw(); }
-            const t2 = list.querySelector(`[data-id="${i.id}"]`);
-            if (t2) { t2.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }); t2.classList.remove('is-flash'); void t2.offsetWidth; t2.classList.add('is-flash'); }
+        const shelfOf = (items, label, kind) => {
+          const box = el('div', `lg-shelf-unit is-${kind}`);
+          box.append(el('p', 'lg-shelf-note', `${label} · ${items.length}`));
+          const row = el('div', 'lg-shelf-row');
+          if (!items.length) row.append(el('span', 'lg-shelf-empty', kind === 'bought' ? 'Nothing bought yet.' : 'Nothing left to want.'));
+          items.forEach((i, n) => {
+            const h = hash(i.id);
+            const sp = el('button', 'lg-spine' + (i.bought ? ' is-bought' : ''));
+            sp.type = 'button';
+            sp.style.setProperty('--c', SPINES[h % SPINES.length]);
+            sp.style.setProperty('--w', `${Math.round(30 + 34 * Math.sqrt(weightOf(i) / maxW))}px`);
+            sp.style.setProperty('--h', `${150 + (h >>> 4) % 56}px`);
+            sp.style.setProperty('--d', `${Math.min(n, 30) * 25}ms`);
+            if (seen && !seen.has(i.id)) sp.classList.add('is-new');
+            if (justBought === i.id) sp.classList.add('is-drop');
+            sp.append(el('span', 'lg-spine-t', i.name));
+            sp.title = `${i.name} — ${money(i.price, i.currency)}${i.bought ? ' (bought)' : ''}`;
+            sp.addEventListener('click', () => {
+              if (!list.querySelector(`[data-id="${i.id}"]`)) { tab = 'all'; draw(); }
+              const t2 = list.querySelector(`[data-id="${i.id}"]`);
+              if (t2) { t2.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }); t2.classList.remove('is-flash'); void t2.offsetWidth; t2.classList.add('is-flash'); }
+            });
+            row.append(sp);
           });
-          row.append(sp);
-        });
-        shelf.append(row, el('div', 'lg-shelf-board'));
-        const legend = el('p', 'lg-shelf-note', `${bought.length} on the shelf · ${wanted.length} still wanted`);
-        shelf.append(legend);
+          box.append(row, el('div', 'lg-shelf-board'));
+          shelf.append(box);
+        };
+        shelfOf(bought.slice().sort((x, y) => x.bought - y.bought), 'On the shelf', 'bought');
+        shelfOf(wanted.slice().sort((x, y) => x.added - y.added), 'Still wanted', 'wanted');
       }
 
       // Tabs.

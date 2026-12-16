@@ -951,3 +951,15 @@ body.is-ledger .board-nav a:has(+ a.nav-hidden) { border-bottom: 0; }
   .is-ledger *, .is-ledger *::before { animation: none !important; transition: none !important; }
   .ledger .view-title { color: #16181c; background: none; }
 }
+
+/* Two shelves, side by side on a wide screen, one above the other on a phone. */
+.lg-shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
+.lg-shelf-unit { min-width: 0; display: flex; flex-direction: column; }
+.lg-shelf-unit .lg-shelf-note { order: -1; margin: 0 0 6px; }
+.lg-shelf-unit .lg-shelf-row { min-height: 214px; }
+.lg-shelf-unit.is-wanted .lg-shelf-board { background: repeating-linear-gradient(-45deg, #d9d4ca 0 6px, #e8e3da 6px 12px); box-shadow: none; }
+.lg-shelf-empty { align-self: center; margin: auto; font-size: 13px; color: var(--soft); }
+@media (max-width: 720px) {
+  .lg-shelf { grid-template-columns: 1fr; }
+  .lg-shelf-unit .lg-shelf-row { min-height: 196px; }
+}
