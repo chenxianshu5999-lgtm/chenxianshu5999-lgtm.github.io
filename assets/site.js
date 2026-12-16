@@ -1477,7 +1477,9 @@ function startPlayer(music) {
       else a.removeAttribute('aria-current');
     }
     const label = HIDDEN[current] || VIEWS.find((v) => v.id === current).label;
-    document.body.classList.toggle('is-hidden-room', current in HIDDEN);
+    // T3 keeps its own light room; the hidden rows of the menu stay visible there.
+    document.body.classList.toggle('is-hidden-room', current in HIDDEN && current !== 't3');
+    document.body.classList.toggle('is-ledger', current === 't3');
     // The Gallery count follows the hall: the inner hall counts every work.
     const gCount = nav.querySelector('a[data-view="gallery"] .nav-count');
     if (gCount) gCount.textContent = String(current === 'inner-gallery' ? shown(data.gallery.works).length : counts.gallery);

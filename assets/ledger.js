@@ -87,7 +87,7 @@
   function render(data) {
     const wrap = el('div', 'ledger');
     const head = el('div', 'view-head');
-    head.append(el('p', 'lg-kicker', 'T3 · Acquisitions Register'), el('h1', 'view-title', 'Paid Knowledge'));
+    head.append(el('p', 'lg-kicker', 'T3 — Knowledge Ledger'), el('h1', 'view-title', 'Paid Knowledge'));
     head.append(el('p', 'view-lede', 'A register of what I would pay to know. Each entry is stamped when it is entered, and again when it is bought.'));
     wrap.append(head);
     const file = data.wishlist || {};
@@ -111,7 +111,7 @@
       const f = el('form', 'lg-form lg-lock');
       const i = el('input', 'lg-in lg-in-name'); i.type = 'password'; i.autocomplete = 'off'; i.placeholder = 'Key'; i.setAttribute('aria-label', 'Key');
       const b = el('button', 'lg-btn', 'Open'); b.type = 'submit';
-      const m = el('p', 'lg-msg', 'Locked. Enter the key once; this device will remember it until the key is changed.');
+      const m = el('p', 'lg-msg', 'Enter the key once. This device will remember it until the key is changed.');
       f.append(i, b); gate.append(f, m);
       f.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -180,7 +180,7 @@
     for (const c of CURRENCIES) cur.append(new Option(c, c));
     cur.value = read(CUR) || 'CNY';
     cur.addEventListener('change', () => write(CUR, cur.value));
-    const add = el('button', 'lg-btn', 'Enter'); add.type = 'submit';
+    const add = el('button', 'lg-btn', 'Add'); add.type = 'submit';
     form.append(name, price, cur, add);
     const msg = el('p', 'lg-msg');
     wrap.append(form, msg);
@@ -288,14 +288,14 @@
 
       // Summary: spent, still wanted, monthly average of what was spent.
       summary.replaceChildren();
-      const cell = (label, lines, note) => {
-        const c = el('div', 'lg-cell');
+      const cell = (label, lines, note, hero) => {
+        const c = el('div', hero ? 'lg-cell lg-hero' : 'lg-cell');
         c.append(el('span', 'lg-label', label));
         for (const l of lines) c.append(el('span', 'lg-figure', l));
         if (note) c.append(el('span', 'lg-note', note));
         summary.append(c);
       };
-      cell('Spent', sumText(sums(bought, (i) => i.price)), `${bought.length} bought`);
+      cell('Spent', sumText(sums(bought, (i) => i.price)), `${bought.length} bought`, true);
       cell('Still wanted', sumText(sums(wanted, (i) => i.price)), `${wanted.length} waiting`);
       // Months counted from the first entry to now, so quiet months pull the average down.
       const first = all.reduce((m, i) => Math.min(m, i.added || Infinity), Infinity);
