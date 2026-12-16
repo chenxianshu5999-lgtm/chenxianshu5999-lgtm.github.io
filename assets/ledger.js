@@ -58,7 +58,7 @@
     items: (b && b.items || []).filter((i) => i && i.id).map((i) => ({
       id: String(i.id), no: +i.no || 0, name: String(i.name || ''), price: +i.price || 0,
       currency: CURRENCIES.includes(i.currency) ? i.currency : 'CNY',
-      added: +i.added || 0, bought: +i.bought || 0,
+      added: +i.added || 0, bought: +i.bought || 0, img: i.img ? 1 : 0,
     })),
     updated: +(b && b.updated) || 0,
   });
@@ -68,6 +68,73 @@
       if (u && u.token) return u.token;
     } catch { /* ignore */ }
     return localStorage.getItem(TOKEN) || '';
+  }
+
+  // ---------- photos ----------
+  // Each photo is a small JPEG, sealed with the same key and kept in its own
+  // file, content/wishlist-img/<id>.txt, so the list itself stays small.
+  const IMGDIR = 'content/wishlist-img';
+  const IMGQ = 'substanz-t3-imgq'; // photos not yet uploaded: { id: sealed text, or null to delete }
+  const VENDOR = 'assets/vendor/tesseract/';
+  const loadScript = (src) => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('load')); document.head.append(sc); });
+  async function readImage(file) {
+    const bmp = await createImageBitmap(file);
+    const draw = (max, type, q) => {
+      const r = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      return type ? c.toDataURL(type, q) : c;
+    };
+    return { thumb: draw(520, 'image/jpeg', 0.78), big: draw(1800) };
+  }
+  // Text reading runs in the browser (Tesseract, Chinese + Japanese + English).
+  // The reader is fetched from this site the first time a photo is used.
+  // Two readers run side by side, one for Chinese and one for Japanese; the
+  // Japanese reading is used when it finds kana, the Chinese one otherwise
+  // (a single mixed reader turns Chinese characters into Japanese forms).
+  let readers = null;
+  async function readText(canvas, onStage) {
+    if (!window.Tesseract) { onStage('first'); await loadScript(VENDOR + 'tesseract.min.js'); }
+    if (!readers) {
+      onStage('first');
+      const base = new URL(VENDOR, location.href).href;
+      const opt = { workerPath: base + 'worker.min.js', corePath: base, langPath: base + 'lang', gzip: true };
+      readers = Promise.all([Tesseract.createWorker(['chi_sim', 'eng'], 1, opt), Tesseract.createWorker(['jpn', 'eng'], 1, opt)]);
+      readers.catch(() => { readers = null; });
+    }
+    const [zhR, jaR] = await readers;
+    onStage('read');
+    const [zh, ja] = await Promise.all([zhR.recognize(canvas), jaR.recognize(canvas)]);
+    const kana = (ja.data.text.match(/[\u3040-\u30ff]/g) || []).length;
+    return { text: kana >= 4 ? ja.data.text : zh.data.text, ja: kana >= 4 };
+  }
+  // A guess at the title and price from the text of a shop screenshot.
+  const CJK = '\u3040-\u30ff\u3400-\u9fff\uff00-\uffef';
+  const UI = /购物车|加入|立即购买|运费|快递|月销|已售|评价|店铺|收藏|优惠|领券|券后|客服|分享|发货|包邮|カート|送料|ポイント|レビュー|在庫|お届け|購入|評価|配送|Amazon|返品/;
+  function guess(read) {
+    const raw = read.text;
+    const join = new RegExp(`([${CJK}])\\s+(?=[${CJK}])`, 'g');
+    const lines = raw.split(/\n+/).map((l) => l.replace(/\s+/g, ' ').replace(join, '$1').trim()).filter(Boolean);
+    const kana = read.ja;
+    let price = '', currency = '';
+    for (const l of lines) {
+      // The yen/yuan sign is often read as a backslash or a Y.
+      let m = l.match(/(?:[¥￥\\]|\bY)\s*(\d[\d,]*(?:\.\d{1,2})?)/);
+      if (m) { price = m[1].replace(/,/g, ''); currency = kana ? 'JPY' : 'CNY'; break; }
+      m = l.match(/([\d,]{2,})\s*円/);
+      if (m) { price = m[1].replace(/,/g, ''); currency = 'JPY'; break; }
+    }
+    if (!price) { const l = lines.find((x) => /^\D{0,2}\d{1,6}\.\d{2}\b/.test(x)); if (l) price = l.match(/\d{1,6}\.\d{2}/)[0]; }
+    let name = '', best = 0;
+    for (const l of lines) {
+      if (UI.test(l) || /[¥￥円]|^\D{0,2}\d/.test(l)) continue;
+      const letters = (l.match(new RegExp(`[${CJK}A-Za-z]`, 'g')) || []).length;
+      if (letters < 4 || letters / l.length < 0.5) continue;
+      const score = Math.min(letters, 60);
+      if (score > best) { best = score; name = l; }
+    }
+    return { name: name.slice(0, 80), price, currency };
   }
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -170,6 +237,26 @@
     let pushTimer = 0;
     let pushing = false;
     let later = false; // the visitor said 'Later' to the token prompt this visit
+    const imgCache = new Map(); // id -> data URL, this visit
+    const queue = read(IMGQ) || {};
+    const saveQ = () => write(IMGQ, queue);
+    async function getImg(id, k = key) {
+      if (imgCache.has(id) && k === key) return imgCache.get(id);
+      try {
+        let text = queue[id];
+        if (!text) {
+          const r = await fetch(`${IMGDIR}/${id}.txt?t=${book.updated}`, { cache: 'no-cache' });
+          if (!r.ok) return null;
+          text = (await r.text()).trim();
+        }
+        const d = (await open(fromB64(k.raw), text)).d;
+        if (k === key) imgCache.set(id, d);
+        return d;
+      } catch { return null; }
+    }
+    async function setImg(id, d) { imgCache.set(id, d); queue[id] = await seal(fromB64(key.raw), { d }); saveQ(); }
+    function dropImg(id) { imgCache.delete(id); queue[id] = null; saveQ(); }
+    const pending = () => book.updated > site.updated || Object.keys(queue).length > 0;
 
     // ---------- summary ----------
     const summary = el('div', 'lg-summary');
@@ -178,6 +265,41 @@
     // ---------- entry form ----------
     const form = el('form', 'lg-form');
     const name = el('input', 'lg-in lg-in-name'); name.placeholder = 'Title (book, course, paper…)'; name.setAttribute('aria-label', 'Title');
+    // Photo: optional. Picking one shows it and reads the title and price off it.
+    const pick = el('button', 'lg-pick'); pick.type = 'button'; pick.title = 'Add a photo (optional)'; pick.setAttribute('aria-label', 'Add a photo');
+    const picker = el('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true;
+    let formImg = null, auto = { name: '', price: '' }, readRun = 0;
+    const paintPick = () => {
+      pick.replaceChildren();
+      pick.classList.toggle('has-img', !!formImg);
+      if (formImg) { const im = el('img'); im.src = formImg; im.alt = ''; pick.append(im); }
+      else pick.append(el('span', 'lg-pick-plus', '+'), el('span', 'lg-pick-l', 'Photo'));
+    };
+    paintPick();
+    const unpick = el('button', 'lg-link lg-unpick', 'Remove photo'); unpick.type = 'button'; unpick.hidden = true;
+    unpick.addEventListener('click', () => { formImg = null; readRun++; paintPick(); unpick.hidden = true; say(''); });
+    pick.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', async () => {
+      const f = picker.files[0]; picker.value = '';
+      if (!f) return;
+      const run = ++readRun;
+      try {
+        const { thumb, big } = await readImage(f);
+        formImg = thumb; paintPick(); unpick.hidden = false;
+        const text = await readText(big, (st) => { if (run === readRun) say(st === 'first' ? 'Loading the text reader (first time on this device, about 10 MB)…' : 'Reading the photo…', true); });
+        if (run !== readRun) return;
+        const g = guess(text);
+        // Fill only what is empty, or what the last photo filled in.
+        if (g.name && (!name.value.trim() || name.value === auto.name)) { name.value = g.name; auto.name = g.name; }
+        if (g.price && (!price.value.trim() || price.value === auto.price)) { price.value = g.price; auto.price = g.price; }
+        if (g.currency && g.price) cur.value = g.currency;
+        say(g.name || g.price ? 'Read from the photo. Check the title and price.' : 'Could not read a title from this photo. Type it in.');
+      } catch (e) {
+        if (run === readRun) say(formImg ? 'Could not read the photo; the photo is kept. Type the title in.' : 'Could not open this image.');
+      }
+    });
+    const row1 = el('div', 'lg-row1');
+    row1.append(pick, picker, name);
     const price = el('input', 'lg-in lg-in-price'); price.placeholder = 'Price'; price.inputMode = 'decimal'; price.setAttribute('aria-label', 'Price');
     const cur = el('select', 'lg-in lg-in-cur'); cur.setAttribute('aria-label', 'Currency');
     for (const c of CURRENCIES) cur.append(new Option(c, c));
@@ -196,10 +318,11 @@
     nowBtn.addEventListener('click', () => { whenTouched = false; tick(); });
     const whenBox = el('label', 'lg-when');
     whenBox.append(el('span', 'lg-when-l', 'Entered'), when, nowBtn);
-    form.append(name, price, cur, whenBox, add);
+    form.append(row1, price, cur, whenBox, add);
     requestAnimationFrame(() => { form.dataset.placed = '1'; });
     const msg = el('p', 'lg-msg');
-    wrap.append(form, msg);
+    const msgRow = el('div', 'lg-msgrow'); msgRow.append(msg, unpick);
+    wrap.append(form, msgRow);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const n = name.value.trim();
@@ -207,7 +330,10 @@
       if (!n) { name.focus(); return; }
       if (!(p >= 0)) { price.focus(); say('Price must be a number.'); return; }
       const no = book.items.reduce((m, i) => Math.max(m, i.no), 0) + 1;
-      book.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no, name: n, price: p, currency: cur.value, added: whenTouched ? (fromLocal(when.value) || Date.now()) : Date.now(), bought: 0 });
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      book.items.push({ id, no, name: n, price: p, currency: cur.value, added: whenTouched ? (fromLocal(when.value) || Date.now()) : Date.now(), bought: 0, img: formImg ? 1 : 0 });
+      if (formImg) setImg(id, formImg).then(() => { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); });
+      formImg = null; readRun++; auto = { name: '', price: '' }; paintPick(); unpick.hidden = true; say(''); cur.value = read(CUR) || 'CNY';
       name.value = ''; price.value = ''; whenTouched = false; tick(); name.focus();
       if (tab === 'bought') tab = 'all';
       commit();
@@ -244,7 +370,7 @@
     function drawSync(text) {
       syncLine.replaceChildren();
       if (text) { syncLine.textContent = text; return; }
-      if (book.updated <= site.updated) { syncLine.textContent = book.items.length ? 'Synced.' : ''; return; }
+      if (!pending()) { syncLine.textContent = book.items.length ? 'Synced.' : ''; return; }
       syncLine.append(el('span', '', 'Saved in this browser, not yet synced. '));
       const b = el('button', 'lg-link', 'Sync now'); b.type = 'button';
       b.addEventListener('click', push);
@@ -261,6 +387,21 @@
       const api = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
       const hdr = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json' };
       try {
+        // Photos first, so the list never points at a photo that is not there yet.
+        for (const [id, sealed] of Object.entries(queue)) {
+          const ia = `https://api.github.com/repos/${REPO}/contents/${IMGDIR}/${id}.txt`;
+          const ic = await fetch(`${ia}?ref=${BRANCH}&t=${Date.now()}`, { headers: hdr, cache: 'no-store' });
+          if (ic.status === 401) { localStorage.removeItem(TOKEN); pushing = false; askToken('That token was not accepted. Paste a new one:'); return; }
+          const isha = ic.ok ? (await ic.json()).sha : undefined;
+          let r = { ok: true };
+          if (sealed === null) {
+            if (isha) r = await fetch(ia, { method: 'DELETE', headers: hdr, body: JSON.stringify({ message: 'T3 photo removed', sha: isha, branch: BRANCH }) });
+          } else {
+            r = await fetch(ia, { method: 'PUT', headers: hdr, body: JSON.stringify({ message: 'T3 photo', content: btoa(sealed), branch: BRANCH, ...(isha ? { sha: isha } : {}) }) });
+          }
+          if (!r.ok) throw new Error(String(r.status));
+          if (queue[id] === sealed) { delete queue[id]; saveQ(); }
+        }
         const now = await fetch(`${api}?ref=${BRANCH}&t=${Date.now()}`, { headers: hdr, cache: 'no-store' });
         if (now.status === 401) { localStorage.removeItem(TOKEN); pushing = false; askToken('That token was not accepted. Paste a new one:'); return; }
         const sha = now.ok ? (await now.json()).sha : undefined;
@@ -276,7 +417,7 @@
         setTimeout(() => drawSync(), 8000);
       }
       pushing = false;
-      if (book.updated > site.updated) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
+      if (pending() && !syncLine.textContent.startsWith('Could not')) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
     }
     function askToken(prompt) {
       syncLine.replaceChildren();
@@ -343,7 +484,13 @@
       }
       for (const i of rows) {
         const li = el('li', 'lg-item' + (i.bought ? ' is-bought' : ''));
-        const no = el('span', 'lg-no', `No.${String(i.no).padStart(3, '0')}`);
+        const noText = `No.${String(i.no).padStart(3, '0')}`;
+        // The slot on the left: the photo if there is one, otherwise just the number.
+        const no = el('button', 'lg-thumb' + (i.img ? ' has-img' : '')); no.type = 'button';
+        no.title = i.img ? 'View photo' : 'Add a photo';
+        no.append(el('span', 'lg-no', noText));
+        if (i.img) getImg(i.id).then((d) => { if (!d) return; const im = el('img'); im.src = d; im.alt = ''; no.replaceChildren(im); });
+        no.addEventListener('click', () => (i.img ? viewer(i) : choosePhoto(i)));
         const body = el('div', 'lg-body');
         body.append(el('span', 'lg-name', i.name));
         // Either date can be corrected: tap it and pick another.
@@ -360,6 +507,7 @@
           });
           return b;
         };
+        if (i.img) meta.append(el('span', '', `${noText} · `));
         meta.append(dateBtn('Entered', 'added'));
         if (i.bought) meta.append(el('span', '', ' · '), dateBtn('Bought', 'bought'));
         body.append(meta);
@@ -371,7 +519,7 @@
         const del = el('button', 'lg-link lg-del', confirmId === i.id ? 'Remove?' : '×'); del.type = 'button';
         del.title = 'Remove entry';
         del.addEventListener('click', () => {
-          if (confirmId === i.id) { book.items = book.items.filter((x) => x.id !== i.id); confirmId = null; commit(); return; }
+          if (confirmId === i.id) { if (i.img) dropImg(i.id); book.items = book.items.filter((x) => x.id !== i.id); confirmId = null; commit(); return; }
           confirmId = i.id; draw();
         });
         acts.append(mark, del);
@@ -424,18 +572,58 @@
         e.preventDefault();
         if (!a.value) return;
         if (a.value !== c.value) { m.textContent = 'The two keys differ.'; return; }
+        m.textContent = 'Changing…';
+        // Open every photo with the old key before switching, then seal them again.
+        const photos = [];
+        for (const it of book.items.filter((x) => x.img)) photos.push([it.id, await getImg(it.id)]);
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const raw = await derive(a.value, salt, ITER);
         key = { salt: toB64(salt), iter: ITER, raw: toB64(raw) };
         write(DEVKEY, key);
+        for (const [id, d] of photos) if (d) await setImg(id, d);
         keyLine.replaceChildren(ck);
         commit();
       });
       a.focus();
     });
 
+    // A photo for an entry that has none (or a new one in place of the old).
+    function choosePhoto(i) {
+      const f = el('input'); f.type = 'file'; f.accept = 'image/*';
+      f.addEventListener('change', async () => {
+        const fl = f.files[0];
+        if (!fl) return;
+        try { const { thumb } = await readImage(fl); await setImg(i.id, thumb); i.img = 1; commit(); }
+        catch { say('Could not open this image.'); }
+      });
+      f.click();
+    }
+    // The photo, large, with the two things one might do to it.
+    async function viewer(i) {
+      const d = await getImg(i.id);
+      const ov = el('div', 'lg-viewer');
+      const box = el('div', 'lg-viewer-box');
+      if (d) { const im = el('img'); im.src = d; im.alt = i.name; box.append(im); }
+      else box.append(el('p', 'lg-msg', 'The photo is not available on this device yet.'));
+      const bar = el('div', 'lg-viewer-bar');
+      bar.append(el('span', 'lg-viewer-t', i.name));
+      const rp = el('button', 'lg-link', 'Replace'); rp.type = 'button';
+      rp.addEventListener('click', () => { ov.remove(); choosePhoto(i); });
+      const rm = el('button', 'lg-link', 'Remove photo'); rm.type = 'button';
+      rm.addEventListener('click', () => { dropImg(i.id); i.img = 0; ov.remove(); commit(); });
+      const cl = el('button', 'lg-link', 'Close'); cl.type = 'button';
+      cl.addEventListener('click', () => ov.remove());
+      bar.append(rp, rm, cl);
+      box.append(bar);
+      ov.append(box);
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+      document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { ov.remove(); document.removeEventListener('keydown', esc); } });
+      document.body.append(ov);
+    }
+
     draw();
     if (fresh) commit();
+    else if (Object.keys(queue).length) pushTimer = setTimeout(push, 1500);
   }
 
   window.T3Ledger = { render };
