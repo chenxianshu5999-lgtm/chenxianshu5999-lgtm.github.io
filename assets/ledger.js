@@ -317,9 +317,17 @@
       try {
         let text = queue[id];
         if (!text) {
-          const r = await fetch(`${IMGDIR}/${id}.txt?t=${book.updated}`, { cache: 'no-cache' });
-          if (!r.ok) return null;
-          text = (await r.text()).trim();
+          // The site itself takes a minute or two to publish a new photo, so
+          // fall back to the repository's raw copy, then to the GitHub API.
+          const srcs = [
+            () => fetch(`${IMGDIR}/${id}.txt?t=${book.updated}`, { cache: 'no-cache' }),
+            () => fetch(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${IMGDIR}/${id}.txt?t=${Date.now()}`, { cache: 'no-store' }),
+            async () => { await sharedReady; return tok() ? fetch(`https://api.github.com/repos/${REPO}/contents/${IMGDIR}/${id}.txt?ref=${BRANCH}`, { headers: { Authorization: `Bearer ${tok()}`, Accept: 'application/vnd.github.raw' }, cache: 'no-store' }) : { ok: false }; },
+          ];
+          for (const go of srcs) {
+            try { const r = await go(); if (r.ok) { text = (await r.text()).trim(); if (text) break; } } catch { /* next */ }
+          }
+          if (!text) return null;
         }
         const d = (await open(fromB64(k.raw), text)).d;
         if (k === key) imgCache.set(id, d);
