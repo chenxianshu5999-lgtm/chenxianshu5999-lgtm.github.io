@@ -801,3 +801,20 @@ body.is-ledger .board-nav a:has(+ a.nav-hidden) { border-bottom: 0; }
   .lg-acts { grid-column: 1 / -1; justify-content: space-between; margin-top: 4px; }
   .lg-mrow { grid-template-columns: 64px minmax(24px, 1fr) auto 20px; gap: 12px; }
 }
+.lg-form { flex-wrap: wrap; row-gap: 20px; }
+.lg-form .lg-in-name { flex: 1 1 100%; }
+.lg-when { display: flex; align-items: flex-end; gap: 10px; flex: 0 1 auto; }
+.lg-when-l { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); padding-bottom: 13px; }
+.lg-in-when { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; font-variant-numeric: tabular-nums; min-width: 0; }
+.lg-now { font-size: 13px; padding-bottom: 12px; }
+.lg-form .lg-btn { margin-left: auto; }
+.lg-lock .lg-in-name { flex: 1 1 200px; }
+.lg-lock .lg-btn { margin-left: 0; }
+.lg-date { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.lg-date:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.lg-date-in { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; padding: 2px 0; }
+@media (max-width: 720px) {
+  .lg-when { flex: 1 1 100%; }
+  .lg-in-when { flex: 1 1 auto; }
+  .lg-form .lg-btn { margin-left: 0; }
+}

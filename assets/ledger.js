@@ -72,6 +72,9 @@
 
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = (t) => { const d = new Date(t); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  // <input type="datetime-local"> speaks local time as YYYY-MM-DDTHH:MM.
+  const toLocal = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const fromLocal = (v) => { const t = new Date(v).getTime(); return Number.isFinite(t) ? t : 0; };
   const monthKey = (t) => { const d = new Date(t); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}`; };
   const money = (v, c) => `${c} ${v.toLocaleString('en-US', { maximumFractionDigits: c === 'JPY' ? 0 : 2 })}`;
   const sums = (list, pick) => {
@@ -87,8 +90,8 @@
   function render(data) {
     const wrap = el('div', 'ledger');
     const head = el('div', 'view-head');
-    head.append(el('p', 'lg-kicker', 'T3 — Knowledge Ledger'), el('h1', 'view-title', 'Paid Knowledge'));
-    head.append(el('p', 'view-lede', 'A register of what I would pay to know. Each entry is stamped when it is entered, and again when it is bought.'));
+    head.append(el('p', 'lg-kicker', 'T3 — Wanted Readings'), el('h1', 'view-title', 'Desiderata'));
+    head.append(el('p', 'view-lede', 'What I would pay to know. Each entry is dated when it is entered, and again when it is bought.'));
     wrap.append(head);
     const file = data.wishlist || {};
     if (!(window.crypto && crypto.subtle)) { wrap.append(el('p', 'lg-msg', 'This browser cannot open locked pages.')); return wrap; }
@@ -181,7 +184,20 @@
     cur.value = read(CUR) || 'CNY';
     cur.addEventListener('change', () => write(CUR, cur.value));
     const add = el('button', 'lg-btn', 'Add'); add.type = 'submit';
-    form.append(name, price, cur, add);
+    // When it was entered: now, unless changed by hand (for things bought or
+    // wanted before this list existed). Untouched, it keeps following the clock.
+    const when = el('input', 'lg-in lg-in-when'); when.type = 'datetime-local'; when.setAttribute('aria-label', 'Entered at');
+    let whenTouched = false;
+    const tick = () => { if (!whenTouched) when.value = toLocal(Date.now()); };
+    tick();
+    const clock = setInterval(() => { if (form.dataset.placed && !form.isConnected) { clearInterval(clock); return; } tick(); }, 20000);
+    when.addEventListener('input', () => { whenTouched = true; });
+    const nowBtn = el('button', 'lg-link lg-now', 'now'); nowBtn.type = 'button'; nowBtn.title = 'Back to the current time';
+    nowBtn.addEventListener('click', () => { whenTouched = false; tick(); });
+    const whenBox = el('label', 'lg-when');
+    whenBox.append(el('span', 'lg-when-l', 'Entered'), when, nowBtn);
+    form.append(name, price, cur, whenBox, add);
+    requestAnimationFrame(() => { form.dataset.placed = '1'; });
     const msg = el('p', 'lg-msg');
     wrap.append(form, msg);
     form.addEventListener('submit', (e) => {
@@ -191,8 +207,8 @@
       if (!n) { name.focus(); return; }
       if (!(p >= 0)) { price.focus(); say('Price must be a number.'); return; }
       const no = book.items.reduce((m, i) => Math.max(m, i.no), 0) + 1;
-      book.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no, name: n, price: p, currency: cur.value, added: Date.now(), bought: 0 });
-      name.value = ''; price.value = ''; name.focus();
+      book.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no, name: n, price: p, currency: cur.value, added: whenTouched ? (fromLocal(when.value) || Date.now()) : Date.now(), bought: 0 });
+      name.value = ''; price.value = ''; whenTouched = false; tick(); name.focus();
       if (tab === 'bought') tab = 'all';
       commit();
     });
@@ -319,7 +335,7 @@
       }
 
       // Entries: newest first.
-      const rows = (tab === 'bought' ? bought : tab === 'wanted' ? wanted : all).slice().sort((a, b) => b.no - a.no);
+      const rows = (tab === 'bought' ? bought : tab === 'wanted' ? wanted : all).slice().sort((a, b) => (b.added - a.added) || (b.no - a.no));
       list.replaceChildren();
       if (!rows.length) {
         const e = el('li', 'lg-empty', all.length ? 'Nothing here.' : 'No entries yet. Enter a title and a price above.');
@@ -330,8 +346,22 @@
         const no = el('span', 'lg-no', `No.${String(i.no).padStart(3, '0')}`);
         const body = el('div', 'lg-body');
         body.append(el('span', 'lg-name', i.name));
-        const meta = el('span', 'lg-meta', `Entered ${stamp(i.added)}`);
-        if (i.bought) meta.append(el('span', 'lg-meta-b', ` · Bought ${stamp(i.bought)}`));
+        // Either date can be corrected: tap it and pick another.
+        const meta = el('span', 'lg-meta');
+        const dateBtn = (label, field) => {
+          const b = el('button', 'lg-date', `${label} ${stamp(i[field])}`); b.type = 'button'; b.title = 'Change this time';
+          b.addEventListener('click', () => {
+            const inp = el('input', 'lg-in lg-date-in'); inp.type = 'datetime-local'; inp.value = toLocal(i[field]);
+            const done = () => { const t = fromLocal(inp.value); if (t && t !== i[field]) { i[field] = t; commit(); } else draw(); };
+            inp.addEventListener('change', done);
+            inp.addEventListener('blur', done);
+            inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') draw(); });
+            b.replaceWith(inp); inp.focus();
+          });
+          return b;
+        };
+        meta.append(dateBtn('Entered', 'added'));
+        if (i.bought) meta.append(el('span', '', ' · '), dateBtn('Bought', 'bought'));
         body.append(meta);
         const p = el('span', 'lg-price', money(i.price, i.currency));
         const acts = el('div', 'lg-acts');
