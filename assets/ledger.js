@@ -137,6 +137,28 @@
     return { name: name.slice(0, 80), price, currency };
   }
 
+  // ---------- play ----------
+  // Rough common scale for drawing only (never for totals): 1 CNY ≈ 20 JPY.
+  const weightOf = (i) => (i.currency === 'JPY' ? i.price / 20 : i.price);
+  const SPINES = ['#1f3c66', '#8a3b2e', '#2f5d50', '#b08a3e', '#5b4a72', '#3d6f8f', '#7a5c45', '#9c4f63', '#23262b', '#4f6b3a'];
+  const hash = (t) => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Count a figure like "CNY 1,234" up from the last value shown in that place.
+  function countUp(node, text, from) {
+    const m = text.match(/^([A-Z]{3} )([\d,.]+)$/);
+    if (!m || reduceMotion()) { node.textContent = text; return; }
+    const to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length;
+    if (!(from >= 0) || from === to) { node.textContent = text; return; }
+    const t0 = performance.now(), dur = 700;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const v = from + (to - from) * e;
+      node.textContent = m[1] + v.toLocaleString('en-US', { minimumFractionDigits: k < 1 ? 0 : dec, maximumFractionDigits: k < 1 ? 0 : dec });
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   const pad = (n) => String(n).padStart(2, '0');
   const stamp = (t) => { const d = new Date(t); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   // <input type="datetime-local"> speaks local time as YYYY-MM-DDTHH:MM.
@@ -260,7 +282,13 @@
 
     // ---------- summary ----------
     const summary = el('div', 'lg-summary');
-    wrap.append(summary);
+    // The shelf: every entry as a book spine. Bought ones stand solid; wanted
+    // ones are outlines of where they would go. Width follows the price.
+    const shelf = el('section', 'lg-shelf');
+    wrap.append(summary, shelf);
+    const shown = new Map(); // figure label -> number last shown, for counting up
+    let seen = null;         // ids drawn last time, to animate newcomers
+    let justBought = null;   // id of the entry just marked bought, for the stamp
 
     // ---------- entry form ----------
     const form = el('form', 'lg-form');
@@ -448,11 +476,26 @@
       const cell = (label, lines, note, hero) => {
         const c = el('div', hero ? 'lg-cell lg-hero' : 'lg-cell');
         c.append(el('span', 'lg-label', label));
-        for (const l of lines) c.append(el('span', 'lg-figure', l));
+        lines.forEach((l, n) => {
+          const f = el('span', 'lg-figure');
+          const k = `${label}:${n}`, prev = shown.has(k) ? shown.get(k) : 0;
+          const num = parseFloat((l.match(/[\d,.]+$/) || ['0'])[0].replace(/,/g, ''));
+          countUp(f, l, prev);
+          shown.set(k, num);
+          c.append(f);
+        });
         if (note) c.append(el('span', 'lg-note', note));
         summary.append(c);
       };
       cell('Spent', sumText(sums(bought, (i) => i.price)), `${bought.length} bought`, true);
+      // How the whole list splits between bought and still wanted (rough common scale).
+      const wb = bought.reduce((t, i) => t + weightOf(i), 0), ww = wanted.reduce((t, i) => t + weightOf(i), 0);
+      const ratio = el('div', 'lg-ratio');
+      const rb = el('span', 'lg-ratio-b');
+      ratio.append(rb);
+      ratio.title = all.length ? `${Math.round((wb / (wb + ww || 1)) * 100)}% of the list's value bought` : '';
+      summary.firstChild.append(ratio);
+      requestAnimationFrame(() => requestAnimationFrame(() => { rb.style.width = `${(wb / (wb + ww || 1)) * 100}%`; }));
       cell('Still wanted', sumText(sums(wanted, (i) => i.price)), `${wanted.length} waiting`);
       // Months counted from the first entry to now, so quiet months pull the average down.
       const first = all.reduce((m, i) => Math.min(m, i.added || Infinity), Infinity);
@@ -463,6 +506,38 @@
       }
       const avg = sums(bought, (i) => i.price / span);
       cell('Per month', sumText(avg), `over ${span} ${span === 1 ? 'month' : 'months'}`);
+
+      // Shelf.
+      shelf.replaceChildren();
+      if (all.length) {
+        const row = el('div', 'lg-shelf-row');
+        const maxW = Math.max(1, ...all.map(weightOf));
+        const order = all.slice().sort((a, b) => (a.bought ? 0 : 1) - (b.bought ? 0 : 1) || (a.bought || a.added) - (b.bought || b.added));
+        order.forEach((i, n) => {
+          const h = hash(i.id);
+          const sp = el('button', 'lg-spine' + (i.bought ? ' is-bought' : ''));
+          sp.type = 'button';
+          sp.style.setProperty('--c', SPINES[h % SPINES.length]);
+          sp.style.setProperty('--w', `${Math.round(30 + 34 * Math.sqrt(weightOf(i) / maxW))}px`);
+          sp.style.setProperty('--h', `${150 + (h >>> 4) % 56}px`);
+          sp.style.setProperty('--tilt', !i.bought && n === order.length - 1 && order.length > 2 ? '-7deg' : '0deg');
+          sp.style.setProperty('--d', `${Math.min(n, 30) * 25}ms`);
+          if (seen && !seen.has(i.id)) sp.classList.add('is-new');
+          if (justBought === i.id) sp.classList.add('is-drop');
+          sp.append(el('span', 'lg-spine-t', i.name));
+          sp.title = `${i.name} — ${money(i.price, i.currency)}${i.bought ? ' (bought)' : ''}`;
+          sp.addEventListener('click', () => {
+            const target = list.querySelector(`[data-id="${i.id}"]`);
+            if (!target) { tab = 'all'; draw(); }
+            const t2 = list.querySelector(`[data-id="${i.id}"]`);
+            if (t2) { t2.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }); t2.classList.remove('is-flash'); void t2.offsetWidth; t2.classList.add('is-flash'); }
+          });
+          row.append(sp);
+        });
+        shelf.append(row, el('div', 'lg-shelf-board'));
+        const legend = el('p', 'lg-shelf-note', `${bought.length} on the shelf · ${wanted.length} still wanted`);
+        shelf.append(legend);
+      }
 
       // Tabs.
       tabs.replaceChildren();
@@ -483,7 +558,9 @@
         list.append(e);
       }
       for (const i of rows) {
-        const li = el('li', 'lg-item' + (i.bought ? ' is-bought' : ''));
+        const li = el('li', 'lg-item' + (i.bought ? ' is-bought' : '') + (seen && !seen.has(i.id) ? ' is-new' : ''));
+        li.dataset.id = i.id;
+        li.style.setProperty('--c', SPINES[hash(i.id) % SPINES.length]);
         const noText = `No.${String(i.no).padStart(3, '0')}`;
         // The slot on the left: the photo if there is one, otherwise just the number.
         const no = el('button', 'lg-thumb' + (i.img ? ' has-img' : '')); no.type = 'button';
@@ -515,7 +592,7 @@
         const acts = el('div', 'lg-acts');
         const mark = el('button', 'lg-mark', i.bought ? '● Bought' : '○ Mark bought'); mark.type = 'button';
         mark.title = i.bought ? 'Undo: back to not bought' : 'Mark as bought';
-        mark.addEventListener('click', () => { i.bought = i.bought ? 0 : Date.now(); confirmId = null; commit(); });
+        mark.addEventListener('click', () => { i.bought = i.bought ? 0 : Date.now(); justBought = i.bought ? i.id : null; confirmId = null; commit(); });
         const del = el('button', 'lg-link lg-del', confirmId === i.id ? 'Remove?' : '×'); del.type = 'button';
         del.title = 'Remove entry';
         del.addEventListener('click', () => {
@@ -524,6 +601,14 @@
         });
         acts.append(mark, del);
         li.append(no, body, p, acts);
+        // A library acquisition stamp on what has been bought.
+        if (i.bought) {
+          const d = new Date(i.bought);
+          const st = el('span', 'lg-stamp' + (justBought === i.id ? ' is-new' : ''));
+          st.append(el('span', 'lg-stamp-a', 'Acquired'), el('span', 'lg-stamp-d', `${d.getFullYear()}·${pad(d.getMonth() + 1)}·${pad(d.getDate())}`));
+          st.style.setProperty('--r', `${-14 + (hash(i.id) % 9)}deg`);
+          li.append(st);
+        }
         list.append(li);
       }
 
@@ -550,6 +635,8 @@
         }
         months.append(t);
       }
+      seen = new Set(all.map((x) => x.id));
+      justBought = null;
       drawSync();
     }
 

@@ -855,3 +855,99 @@ body.is-ledger .board-nav a:has(+ a.nav-hidden) { border-bottom: 0; }
   .lg-thumb { grid-row: span 2; align-self: start; }
   .lg-acts { grid-column: 2 / -1; }
 }
+
+/* ---------- T3, livelier: paper grain, a bookshelf, stamps, motion ---------- */
+.is-ledger {
+  background-color: #f7f5f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.is-ledger .board { background: transparent; }
+.ledger .view-head { position: relative; }
+.ledger .view-title {
+  background: linear-gradient(100deg, #16181c 0%, #16181c 40%, #1f3c66 50%, #16181c 60%, #16181c 100%);
+  background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: lg-sheen 7s ease-in-out infinite;
+}
+@keyframes lg-sheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* Bought vs wanted, under the big figure. */
+.lg-ratio { margin-top: 16px; height: 6px; border-radius: 3px; background: repeating-linear-gradient(-45deg, #d9d4ca 0 4px, transparent 4px 8px); overflow: hidden; max-width: 340px; }
+.lg-ratio-b { display: block; height: 100%; width: 0; background: #1f3c66; border-radius: 3px; transition: width 0.9s cubic-bezier(.2, .8, .2, 1); }
+
+/* The shelf. */
+.lg-shelf { margin-top: 44px; }
+.lg-shelf-row {
+  display: flex; align-items: flex-end; gap: 3px; min-height: 220px; padding: 0 6px;
+  overflow-x: auto; overflow-y: visible; scrollbar-width: none; padding-top: 14px;
+}
+.lg-shelf-row::-webkit-scrollbar { display: none; }
+.lg-shelf-board {
+  height: 12px; border-radius: 2px;
+  background: linear-gradient(#cdb895, #a88d66); box-shadow: 0 8px 14px -6px rgba(60, 40, 20, 0.45);
+}
+.lg-shelf-note { margin-top: 12px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+.lg-spine {
+  flex: 0 0 var(--w); height: var(--h); padding: 10px 0; border: 0; border-radius: 3px 3px 1px 1px; cursor: pointer;
+  background: var(--c); color: #f7f5f0; position: relative; transform-origin: bottom left;
+  transform: rotate(var(--tilt)); transition: transform 0.25s cubic-bezier(.2, .8, .2, 1), box-shadow 0.25s;
+  box-shadow: inset 3px 0 0 rgba(255,255,255,0.14), inset -2px 0 0 rgba(0,0,0,0.18);
+  display: flex; justify-content: center; overflow: hidden;
+}
+.lg-spine::before, .lg-spine::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.35); }
+.lg-spine::before { top: 14px; }
+.lg-spine::after { bottom: 14px; }
+.lg-spine:not(.is-bought) {
+  background: transparent; color: var(--c); box-shadow: none;
+  border: 1.5px dashed var(--c); opacity: 0.75;
+}
+.lg-spine:not(.is-bought)::before, .lg-spine:not(.is-bought)::after { background: none; }
+.lg-spine:hover, .lg-spine:focus-visible { transform: translateY(-10px) rotate(var(--tilt)); box-shadow: 0 10px 18px -8px rgba(0,0,0,0.35); opacity: 1; z-index: 1; }
+.lg-spine-t {
+  writing-mode: vertical-rl; font-family: "Noto Serif SC", "Songti SC", serif; font-size: 13px; letter-spacing: 0.04em; line-height: 1;
+  max-height: calc(var(--h) - 44px); margin-top: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.lg-spine.is-new { animation: lg-pop 0.55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.lg-spine.is-drop { animation: lg-drop 0.7s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes lg-pop { from { transform: translateY(30px) scale(0.6); opacity: 0; } }
+@keyframes lg-drop { 0% { transform: translateY(-90px) rotate(-12deg); opacity: 0; } 60% { opacity: 1; } }
+
+/* Entries. */
+.lg-item { position: relative; transition: background-color 0.2s; border-radius: 4px; }
+.lg-item::before { content: ""; position: absolute; left: -14px; top: 22px; bottom: 22px; width: 3px; border-radius: 2px; background: var(--c); opacity: 0; transform: scaleY(0.3); transition: opacity 0.2s, transform 0.25s; }
+.lg-item:hover::before { opacity: 1; transform: none; }
+.lg-item.is-bought::before { opacity: 0.9; transform: none; }
+.lg-item.is-new { animation: lg-in 0.5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes lg-in { from { opacity: 0; transform: translateY(-12px); background: rgba(31, 60, 102, 0.08); } }
+.lg-item.is-flash { animation: lg-flash 1.4s ease-out; }
+@keyframes lg-flash { 0%, 30% { background: rgba(31, 60, 102, 0.12); } 100% { background: transparent; } }
+.lg-mark { transition: transform 0.15s, background-color 0.2s, color 0.2s, border-color 0.2s; }
+.lg-mark:active { transform: scale(0.92); }
+
+.lg-stamp {
+  position: absolute; left: -10px; top: 50%; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 9px 3px;
+  border: 2px solid #8a3b2e; border-radius: 6px; color: #8a3b2e; opacity: 0.55;
+  font-family: "IBM Plex Mono", ui-monospace, monospace; text-transform: uppercase; line-height: 1.1;
+  transform: translateY(-50%) rotate(var(--r)); mix-blend-mode: multiply;
+}
+.lg-stamp-a { font-size: 10px; letter-spacing: 0.16em; font-weight: 700; }
+.lg-stamp-d { font-size: 10px; letter-spacing: 0.08em; border-top: 1px solid currentColor; padding-top: 1px; }
+.lg-stamp.is-new { animation: lg-stamp 0.45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes lg-stamp { 0% { transform: translateY(-50%) rotate(var(--r)) scale(2.4); opacity: 0; } 70% { opacity: 0.75; } 100% { transform: translateY(-50%) rotate(var(--r)) scale(1); opacity: 0.55; } }
+
+.lg-mbar::before { transform-origin: left; animation: lg-grow 0.9s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes lg-grow { from { transform: scaleX(0); } }
+.lg-pick { transition: transform 0.2s, border-color 0.2s; }
+.lg-pick:hover { transform: rotate(-3deg) scale(1.04); }
+
+@media (max-width: 720px) {
+  .lg-stamp { left: -12px; top: 30px; transform: rotate(var(--r)) scale(0.68); transform-origin: left top; }
+  .lg-stamp.is-new { animation-name: lg-stamp-m; }
+  @keyframes lg-stamp-m { 0% { transform: rotate(var(--r)) scale(2.2); opacity: 0; } 100% { transform: rotate(var(--r)) scale(0.68); opacity: 0.55; } }
+  .lg-shelf-row { min-height: 200px; }
+  .lg-item::before { left: -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-ledger *, .is-ledger *::before { animation: none !important; transition: none !important; }
+  .ledger .view-title { color: #16181c; background: none; }
+}
