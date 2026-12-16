@@ -963,3 +963,4 @@ body.is-ledger .board-nav a:has(+ a.nav-hidden) { border-bottom: 0; }
   .lg-shelf { grid-template-columns: 1fr; }
   .lg-shelf-unit .lg-shelf-row { min-height: 196px; }
 }
+.lg-thumb.is-missing { border: 1px dashed var(--lg-line); background: transparent; justify-content: center; align-items: center; padding: 0; }

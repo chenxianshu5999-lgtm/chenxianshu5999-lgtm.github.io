@@ -238,7 +238,7 @@
           const prev = read(DEVKEY);
           write(DEVKEY, key);
           gate.remove();
-          ledger(wrap, file, clean(plain), key, false, prev);
+          ledger(wrap, file, clean(plain), key, false, prev, i.value);
         } catch { m.textContent = 'Wrong key.'; i.select(); }
       });
       setTimeout(() => i.focus(), 0);
@@ -272,7 +272,7 @@
     }
   }
 
-  function ledger(wrap, file, site, key, fresh, prevKey) {
+  function ledger(wrap, file, site, key, fresh, prevKey, phrase) {
     const local = read(LOCAL);
     const lc = local && clean(local);
     let book = clean(lc ? merge(clean(lc), clean(site)) : site);
@@ -290,14 +290,26 @@
     const queue = read(IMGQ) || {};
     // Photos waiting to upload may have been sealed with this device's earlier
     // key; seal them again with the current one before they go out.
+    // Which salt each waiting photo was sealed under, so that the key just
+    // typed can open it again even if this device has changed keys since.
+    const qsalt = read(IMGQ + '-salt') || {};
+    // Photos that no key at hand could open are set aside, never thrown away.
+    const stuck = read(IMGQ + '-stuck') || {};
     const resealing = (async () => {
-      for (const [id, t] of Object.entries(queue)) {
+      const tries = async (t, salt) => {
+        try { return await open(fromB64(key.raw), t); } catch { /* not this key */ }
+        try { if (prevKey) return await open(fromB64(prevKey.raw), t); } catch { /* nor that one */ }
+        try { if (phrase && salt) return await open(await derive(phrase, fromB64(salt), ITER), t); } catch { /* nor the typed key under its old salt */ }
+        return null;
+      };
+      for (const [id, t] of [...Object.entries(queue), ...Object.entries(stuck)]) {
         if (!t) continue;
-        try { await open(fromB64(key.raw), t); continue; } catch { /* not this key */ }
-        try { const v = prevKey && await open(fromB64(prevKey.raw), t); if (v) { queue[id] = await seal(fromB64(key.raw), v); continue; } } catch { /* nor that one */ }
-        delete queue[id];
+        const v = await tries(t, qsalt[id]);
+        if (v) { queue[id] = await seal(fromB64(key.raw), v); qsalt[id] = key.salt; delete stuck[id]; imgCache.set(id, v.d); }
+        else { stuck[id] = t; delete queue[id]; }
       }
-      write(IMGQ, queue);
+      write(IMGQ, queue); write(IMGQ + '-salt', qsalt); write(IMGQ + '-stuck', stuck);
+      if (imgCache.size) draw();
     })();
     const saveQ = () => write(IMGQ, queue);
     async function getImg(id, k = key) {
@@ -314,7 +326,7 @@
         return d;
       } catch { return null; }
     }
-    async function setImg(id, d) { imgCache.set(id, d); queue[id] = await seal(fromB64(key.raw), { d }); saveQ(); }
+    async function setImg(id, d) { imgCache.set(id, d); queue[id] = await seal(fromB64(key.raw), { d }); qsalt[id] = key.salt; write(IMGQ + '-salt', qsalt); saveQ(); }
     function dropImg(id) { imgCache.delete(id); queue[id] = null; saveQ(); }
     // Editing for anyone with the key: a GitHub token sealed with the key and
     // kept inside the list itself (field tk). Opened only in memory, never stored.
@@ -638,8 +650,13 @@
         const no = el('button', 'lg-thumb' + (i.img ? ' has-img' : '')); no.type = 'button';
         no.title = i.img ? 'View photo' : 'Add a photo';
         no.append(el('span', 'lg-no', noText));
-        if (i.img) getImg(i.id).then((d) => { if (!d) return; const im = el('img'); im.src = d; im.alt = ''; no.replaceChildren(im); });
-        no.addEventListener('click', () => (i.img ? viewer(i) : choosePhoto(i)));
+        let missing = false;
+        if (i.img) getImg(i.id).then((d) => {
+          // The entry says it has a photo but none can be found: say so, and let a tap add it again.
+          if (!d) { missing = true; no.classList.add('is-missing'); no.title = 'Photo missing — tap to add it again'; no.replaceChildren(el('span', 'lg-pick-plus', '+'), el('span', 'lg-pick-l', 'Re-add')); return; }
+          const im = el('img'); im.src = d; im.alt = ''; no.replaceChildren(im);
+        });
+        no.addEventListener('click', () => (i.img && !missing ? viewer(i) : choosePhoto(i)));
         const body = el('div', 'lg-body');
         body.append(el('span', 'lg-name', i.name));
         // Either date can be corrected: tap it and pick another.
