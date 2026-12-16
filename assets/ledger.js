@@ -4,10 +4,15 @@
 // time of purchase is stamped too), so the page can say how much goes to
 // knowledge per month.
 //
-// Every change is kept in this browser at once, then written to
-// content/wishlist.json in the site's GitHub repository with the same token
-// the Study Board and the admin use, so other devices see it. Without a token
-// it stays in this browser until one is given.
+// The list is locked with a key (密钥). content/wishlist.json in the public
+// repository holds only ciphertext: AES-GCM, with the key derived from the
+// passphrase by PBKDF2 and a random salt. A device that has been given the key
+// keeps the derived key and opens the list by itself from then on, until the
+// key is changed (a new key comes with a new salt, so old devices lock again).
+//
+// Every change is kept in this browser at once, then encrypted and written to
+// content/wishlist.json with the same GitHub token the Study Board and the
+// admin use, so other devices see it.
 
 (function () {
   const REPO = 'chenxianshu5999-lgtm/chenxianshu5999-lgtm.github.io';
@@ -17,6 +22,29 @@
   const TOKEN = 'substanz-gh-token';
   const CUR = 'substanz-t3-currency';
   const CURRENCIES = ['CNY', 'JPY'];
+  const DEVKEY = 'substanz-t3-key'; // { salt, raw } kept on a device that knows the key
+  const ITER = 250000;
+
+  // ---------- crypto ----------
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const toB64 = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
+  const fromB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  async function derive(phrase, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(phrase.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, 256));
+  }
+  const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
+  async function seal(raw, obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(raw, 'encrypt'), enc.encode(JSON.stringify(obj))));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    return toB64(out);
+  }
+  async function open(raw, data) {
+    const b = fromB64(data);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await aes(raw, 'decrypt'), b.slice(12));
+    return JSON.parse(dec.decode(pt));
+  }
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -57,20 +85,88 @@
   };
 
   function render(data) {
-    const site = clean(data.wishlist);
-    const local = read(LOCAL);
-    let book = clean(local && clean(local).updated >= site.updated ? local : site);
-    let tab = 'all';
-    let confirmId = null;
-    let pushTimer = 0;
-    let pushing = false;
-    let later = false; // the visitor said 'Later' to the token prompt this visit
-
     const wrap = el('div', 'ledger');
     const head = el('div', 'view-head');
     head.append(el('p', 'lg-kicker', 'T3 · Acquisitions Register'), el('h1', 'view-title', 'Paid Knowledge'));
     head.append(el('p', 'view-lede', 'A register of what I would pay to know. Each entry is stamped when it is entered, and again when it is bought.'));
     wrap.append(head);
+    const file = data.wishlist || {};
+    if (!(window.crypto && crypto.subtle)) { wrap.append(el('p', 'lg-msg', 'This browser cannot open locked pages.')); return wrap; }
+    const gate = el('div', 'lg-gate');
+    wrap.append(gate);
+
+    const dk = read(DEVKEY);
+    if (file.data && dk && dk.salt === file.salt) {
+      open(fromB64(dk.raw), file.data).then(
+        (plain) => { gate.remove(); ledger(wrap, file, clean(plain), dk); },
+        () => lockScreen(),
+      );
+    } else if (file.data) lockScreen();
+    else setScreen();
+    return wrap;
+
+    // The list is locked: ask for the key once on this device.
+    function lockScreen() {
+      gate.replaceChildren();
+      const f = el('form', 'lg-form lg-lock');
+      const i = el('input', 'lg-in lg-in-name'); i.type = 'password'; i.autocomplete = 'off'; i.placeholder = 'Key'; i.setAttribute('aria-label', 'Key');
+      const b = el('button', 'lg-btn', 'Open'); b.type = 'submit';
+      const m = el('p', 'lg-msg', 'Locked. Enter the key once; this device will remember it until the key is changed.');
+      f.append(i, b); gate.append(f, m);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!i.value) return;
+        m.textContent = 'Opening…';
+        try {
+          const raw = await derive(i.value, fromB64(file.salt), +file.iter || ITER);
+          const plain = await open(raw, file.data);
+          const key = { salt: file.salt, iter: +file.iter || ITER, raw: toB64(raw) };
+          write(DEVKEY, key);
+          gate.remove();
+          ledger(wrap, file, clean(plain), key);
+        } catch { m.textContent = 'Wrong key.'; i.select(); }
+      });
+      setTimeout(() => i.focus(), 0);
+    }
+
+    // Nothing locked yet: choose the key. Anything already on the list (from
+    // before it was locked, or kept in this browser) is carried over.
+    function setScreen() {
+      gate.replaceChildren();
+      const f = el('form', 'lg-form lg-lock');
+      const a = el('input', 'lg-in lg-in-name'); a.type = 'password'; a.autocomplete = 'new-password'; a.placeholder = 'Choose a key'; a.setAttribute('aria-label', 'Choose a key');
+      const c = el('input', 'lg-in lg-in-name'); c.type = 'password'; c.autocomplete = 'new-password'; c.placeholder = 'Once more'; c.setAttribute('aria-label', 'Repeat the key');
+      const b = el('button', 'lg-btn', 'Lock'); b.type = 'submit';
+      const m = el('p', 'lg-msg', 'Choose a key for this list. Only the encrypted list is published; every device asks for the key once.');
+      f.append(a, c, b); gate.append(f, m);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!a.value) { a.focus(); return; }
+        if (a.value !== c.value) { m.textContent = 'The two keys differ.'; c.select(); return; }
+        m.textContent = 'Locking…';
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const raw = await derive(a.value, salt, ITER);
+        const key = { salt: toB64(salt), iter: ITER, raw: toB64(raw) };
+        write(DEVKEY, key);
+        const local = read(LOCAL);
+        const start = clean({ items: [...clean(file).items, ...(local ? clean(local).items : [])].filter((x, n, all) => all.findIndex((y) => y.id === x.id) === n), updated: 0 });
+        gate.remove();
+        ledger(wrap, {}, start, key, true);
+      });
+      setTimeout(() => a.focus(), 0);
+    }
+  }
+
+  function ledger(wrap, file, site, key, fresh) {
+    const local = read(LOCAL);
+    const lc = local && clean(local);
+    let book = clean(lc && lc.updated > site.updated && file.salt === key.salt ? lc : site);
+    if (fresh) book.updated = Date.now();
+    let tab = 'all';
+    let confirmId = null;
+    let pushTimer = 0;
+    let pushing = false;
+    let later = false; // the visitor said 'Later' to the token prompt this visit
 
     // ---------- summary ----------
     const summary = el('div', 'lg-summary');
@@ -145,7 +241,7 @@
       pushing = true;
       drawSync('Syncing…');
       const out = { items: book.items, updated: book.updated };
-      const text = JSON.stringify(out, null, 2) + '\n';
+      const text = JSON.stringify({ v: 1, salt: key.salt, iter: key.iter || ITER, updated: out.updated, data: await seal(fromB64(key.raw), out) }, null, 2) + '\n';
       const api = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
       const hdr = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json' };
       try {
@@ -279,8 +375,37 @@
       drawSync();
     }
 
+    // Change the key: a new salt, so every other device locks until given the new key.
+    const keyLine = el('p', 'lg-sync');
+    const ck = el('button', 'lg-link', 'Change key'); ck.type = 'button';
+    keyLine.append(ck);
+    wrap.append(keyLine);
+    ck.addEventListener('click', () => {
+      keyLine.replaceChildren();
+      const f = el('form', 'lg-token');
+      const a = el('input', 'lg-in'); a.type = 'password'; a.autocomplete = 'new-password'; a.placeholder = 'New key';
+      const c = el('input', 'lg-in'); c.type = 'password'; c.autocomplete = 'new-password'; c.placeholder = 'Once more';
+      const ok = el('button', 'lg-btn', 'Change'); ok.type = 'submit';
+      const no = el('button', 'lg-link', 'Cancel'); no.type = 'button';
+      const m = el('span', '');
+      f.append(a, c, ok, no, m); keyLine.append(f);
+      no.addEventListener('click', () => { keyLine.replaceChildren(ck); });
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!a.value) return;
+        if (a.value !== c.value) { m.textContent = 'The two keys differ.'; return; }
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const raw = await derive(a.value, salt, ITER);
+        key = { salt: toB64(salt), iter: ITER, raw: toB64(raw) };
+        write(DEVKEY, key);
+        keyLine.replaceChildren(ck);
+        commit();
+      });
+      a.focus();
+    });
+
     draw();
-    return wrap;
+    if (fresh) commit();
   }
 
   window.T3Ledger = { render };
