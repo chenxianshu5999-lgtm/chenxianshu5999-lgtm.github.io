@@ -58,7 +58,7 @@
     },
     {
       "id": "mxq6d33ryl9v",
-      "text": "极限",
+      "text": "极限与连续",
       "x": 267,
       "y": 637,
       "state": 1
@@ -125,6 +125,118 @@
       "x": 865,
       "y": 684,
       "state": 2
+    },
+    {
+      "id": "mxvll04qql3x",
+      "text": "函数的间断点",
+      "x": 376,
+      "y": 776,
+      "state": 2
+    },
+    {
+      "id": "mxvlm1xdgdfs",
+      "text": "可去、跳跃、无穷、振荡",
+      "x": 564,
+      "y": 779,
+      "state": 2
+    },
+    {
+      "id": "mxw5s80t384r",
+      "text": "导数与微分",
+      "x": 178,
+      "y": 1077,
+      "state": 1
+    },
+    {
+      "id": "mxw5sryatr58",
+      "text": "分段函数的可导性",
+      "x": 337,
+      "y": 940,
+      "state": 2
+    },
+    {
+      "id": "mxw5tfl5wanr",
+      "text": "令左导数等于右导数",
+      "x": 584,
+      "y": 920,
+      "state": 2
+    },
+    {
+      "id": "mxw5tugfhwoh",
+      "text": "连续",
+      "x": 846,
+      "y": 900,
+      "state": 2
+    },
+    {
+      "id": "mxw5txldwhu8",
+      "text": "可导",
+      "x": 846,
+      "y": 964,
+      "state": 2
+    },
+    {
+      "id": "mxw5v01lkuke",
+      "text": "基本求导公式",
+      "x": 584,
+      "y": 984,
+      "state": 1
+    },
+    {
+      "id": "mxw5vffzqnqi",
+      "text": "隐函数求导",
+      "x": 373,
+      "y": 1040,
+      "state": 2
+    },
+    {
+      "id": "mxw5vsaheory",
+      "text": "参数方程求导",
+      "x": 373,
+      "y": 1104,
+      "state": 2
+    },
+    {
+      "id": "mxw5wd1fvr4r",
+      "text": "隐式方程",
+      "x": 590,
+      "y": 1084,
+      "state": 2
+    },
+    {
+      "id": "mxw5wrul70i1",
+      "text": "利用对数法求导数",
+      "x": 373,
+      "y": 1168,
+      "state": 2
+    },
+    {
+      "id": "mxw8y1dyu0in",
+      "text": "函数的微分",
+      "x": 372,
+      "y": 1237,
+      "state": 2
+    },
+    {
+      "id": "mxw8ys3hfwp0",
+      "text": "dy=y'・dx",
+      "x": 574,
+      "y": 1217,
+      "state": 2
+    },
+    {
+      "id": "mxw8zb449xvq",
+      "text": "利用莱布尼茨法求高阶导数",
+      "x": 327,
+      "y": 1314,
+      "state": 2
+    },
+    {
+      "id": "mxw8zrlv7pz6",
+      "text": "阶乘、组合数公式",
+      "x": 634,
+      "y": 1294,
+      "state": 1
     }
   ],
   "links": [
@@ -187,7 +299,67 @@
     [
       "mxqduqm45ma2",
       "mxqj9p039ycv"
+    ],
+    [
+      "mxq6d33ryl9v",
+      "mxvll04qql3x"
+    ],
+    [
+      "mxvll04qql3x",
+      "mxvlm1xdgdfs"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw5sryatr58"
+    ],
+    [
+      "mxw5sryatr58",
+      "mxw5tfl5wanr"
+    ],
+    [
+      "mxw5tfl5wanr",
+      "mxw5tugfhwoh"
+    ],
+    [
+      "mxw5tfl5wanr",
+      "mxw5txldwhu8"
+    ],
+    [
+      "mxw5sryatr58",
+      "mxw5v01lkuke"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw5vffzqnqi"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw5vsaheory"
+    ],
+    [
+      "mxw5vsaheory",
+      "mxw5wd1fvr4r"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw5wrul70i1"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw8y1dyu0in"
+    ],
+    [
+      "mxw8y1dyu0in",
+      "mxw8ys3hfwp0"
+    ],
+    [
+      "mxw5s80t384r",
+      "mxw8zb449xvq"
+    ],
+    [
+      "mxw8zb449xvq",
+      "mxw8zrlv7pz6"
     ]
   ],
-  "updated": 1797456161389
+  "updated": 1797795895632
 }
