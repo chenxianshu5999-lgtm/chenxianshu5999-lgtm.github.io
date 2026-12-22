@@ -272,6 +272,41 @@
       "x": 1222,
       "y": 1240,
       "state": 1
+    },
+    {
+      "id": "mxz6jn73a371",
+      "text": "不定积分",
+      "x": 539,
+      "y": 1526,
+      "state": 1
+    },
+    {
+      "id": "mxz6l03bq2hc",
+      "text": "利用凑微分法求不定积分",
+      "x": 726,
+      "y": 1506,
+      "state": 1
+    },
+    {
+      "id": "mxz6m80q0l6w",
+      "text": "第一换元法",
+      "x": 1018,
+      "y": 1486,
+      "state": 2
+    },
+    {
+      "id": "mxz6ol3ol0sm",
+      "text": "第二换元法",
+      "x": 1018,
+      "y": 1550,
+      "state": 1
+    },
+    {
+      "id": "mxz6so80oale",
+      "text": "基本积分表",
+      "x": 769,
+      "y": 1421,
+      "state": 1
     }
   ],
   "links": [
@@ -418,7 +453,23 @@
     [
       "mxx58pie3d55",
       "mxx592qptgs0"
+    ],
+    [
+      "mxz6jn73a371",
+      "mxz6l03bq2hc"
+    ],
+    [
+      "mxz6l03bq2hc",
+      "mxz6m80q0l6w"
+    ],
+    [
+      "mxz6l03bq2hc",
+      "mxz6ol3ol0sm"
+    ],
+    [
+      "mxz6l03bq2hc",
+      "mxz6so80oale"
     ]
   ],
-  "updated": 1797857248213
+  "updated": 1797973196086
 }
