@@ -276,8 +276,8 @@
     {
       "id": "mxz6jn73a371",
       "text": "不定积分",
-      "x": 539,
-      "y": 1526,
+      "x": 521,
+      "y": 1600,
       "state": 1
     },
     {
@@ -325,44 +325,51 @@
     {
       "id": "my1rblcgdug3",
       "text": "因式分解-裂项法",
-      "x": 1079,
-      "y": 1708,
+      "x": 1190,
+      "y": 1762,
       "state": 1
     },
     {
       "id": "my1rbqox6d90",
       "text": "配方法",
-      "x": 1079,
-      "y": 1772,
+      "x": 1165,
+      "y": 1862,
       "state": 1
     },
     {
       "id": "my1rfvr2orb8",
       "text": "快速积分法、行列式快速积分法",
-      "x": 1022,
-      "y": 1616,
+      "x": 980,
+      "y": 1612,
       "state": 2
     },
     {
       "id": "my1rh76kxibf",
       "text": "当分式为三角函数相除时-万能公式法",
-      "x": 689,
-      "y": 1809,
+      "x": 1397,
+      "y": 1631,
       "state": 1
     },
     {
       "id": "my1rk5gh99bp",
       "text": "令tanx/2=t，则有x=2arctant",
-      "x": 1019,
-      "y": 1845,
+      "x": 1404,
+      "y": 1453,
       "state": 2
     },
     {
       "id": "my1rlaf0dvxy",
       "text": "sinx=2t/1+t^2, cosx=1-t^2/1+t^2",
-      "x": 1013,
-      "y": 1900,
+      "x": 1398,
+      "y": 1508,
       "state": 2
+    },
+    {
+      "id": "my1rp2qofctm",
+      "text": "有理分式函数积分",
+      "x": 764,
+      "y": 1786,
+      "state": 1
     }
   ],
   "links": [
@@ -547,17 +554,29 @@
       "my1rattyf7vm"
     ],
     [
-      "mxz6jn73a371",
-      "my1rh76kxibf"
-    ],
-    [
       "my1rh76kxibf",
       "my1rk5gh99bp"
     ],
     [
       "my1rk5gh99bp",
       "my1rlaf0dvxy"
+    ],
+    [
+      "my1rh76kxibf",
+      "mxz6ol3ol0sm"
+    ],
+    [
+      "my1rattyf7vm",
+      "my1rp2qofctm"
+    ],
+    [
+      "my1rblcgdug3",
+      "my1rh76kxibf"
+    ],
+    [
+      "my1rattyf7vm",
+      "my1rh76kxibf"
     ]
   ],
-  "updated": 1798129045944
+  "updated": 1798129403160
 }
