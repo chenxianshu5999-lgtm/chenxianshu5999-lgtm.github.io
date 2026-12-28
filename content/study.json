@@ -370,6 +370,62 @@
       "x": 764,
       "y": 1786,
       "state": 1
+    },
+    {
+      "id": "my7lidrejsqj",
+      "text": "定积分",
+      "x": 599,
+      "y": 2077,
+      "state": 1
+    },
+    {
+      "id": "my7ljdcmd6ie",
+      "text": "利用定积分求极限",
+      "x": 771,
+      "y": 2057,
+      "state": 1
+    },
+    {
+      "id": "my7ljj4gkzee",
+      "text": "利用换元法求定积分",
+      "x": 771,
+      "y": 2121,
+      "state": 2
+    },
+    {
+      "id": "my7ljtpkhu95",
+      "text": "偶倍奇0",
+      "x": 1033,
+      "y": 2101,
+      "state": 1
+    },
+    {
+      "id": "my7lk468vvzm",
+      "text": "华里氏公式（点火公式）",
+      "x": 1033,
+      "y": 2165,
+      "state": 2
+    },
+    {
+      "id": "my7lkj4yv1fk",
+      "text": "利用分部积分法求定积分",
+      "x": 734,
+      "y": 2214,
+      "state": 2
+    },
+    {
+      "id": "my7lmdlrmbra",
+      "text": "当被积函数含有变限积分时，把变限积分换成u",
+      "x": 1026,
+      "y": 2222,
+      "state": 1
+    },
+    {
+      "id": "my7ln1ux21nz",
+      "text": "定积分的积分变量与字母无关",
+      "x": 1026,
+      "y": 2314,
+      "state": 1
     }
   ],
   "links": [
@@ -576,7 +632,35 @@
     [
       "my1rattyf7vm",
       "my1rh76kxibf"
+    ],
+    [
+      "my7lidrejsqj",
+      "my7ljdcmd6ie"
+    ],
+    [
+      "my7lidrejsqj",
+      "my7ljj4gkzee"
+    ],
+    [
+      "my7ljj4gkzee",
+      "my7ljtpkhu95"
+    ],
+    [
+      "my7ljj4gkzee",
+      "my7lk468vvzm"
+    ],
+    [
+      "my7lidrejsqj",
+      "my7lkj4yv1fk"
+    ],
+    [
+      "my7lkj4yv1fk",
+      "my7lmdlrmbra"
+    ],
+    [
+      "my7lkj4yv1fk",
+      "my7ln1ux21nz"
     ]
   ],
-  "updated": 1798129403160
+  "updated": 1798481868008
 }
