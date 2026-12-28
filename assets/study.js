@@ -15,7 +15,7 @@
   const LAST = 'substanz-study-published'; // our own last publish, until the host catches up
   const TOKEN = 'substanz-gh-token';
   const ZOOM = 'substanz-study-zoom';
-  const ZMIN = 0.3, ZMAX = 2;
+  const ZMIN = 0.1, ZMAX = 2;
   const MARKS = ['○', '◐', '●'];
   const STATES = ['To do', 'In progress', 'Done'];
 
@@ -79,7 +79,14 @@
     const surface = el('div', 'sb-surface');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.classList.add('sb-links');
-    surface.append(svg);
+    // Cards, links and the selection box live in the origin, which sits inside
+    // the surface at (ox, oy): the board has open room on every side, and card
+    // coordinates may be negative.
+    const origin = el('div', 'sb-origin');
+    origin.append(svg);
+    surface.append(origin);
+    let ox = 0, oy = 0, bw = 0, bh = 0;
+    const ROOM = 2400;
     // The surface is scaled with a transform; the sizer gives the scroller the
     // scaled size to scroll over.
     const sizer = el('div', 'sb-sizer');
@@ -215,16 +222,27 @@
 
     // ---------- drawing ----------
     function sizeBoard() {
-      let w = 0, h = 0;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const c of board.cards) {
         const n = nodes.get(c.id);
-        w = Math.max(w, c.x + (n ? n.offsetWidth : 200));
-        h = Math.max(h, c.y + (n ? n.offsetHeight : 60));
+        x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y);
+        x1 = Math.max(x1, c.x + (n ? n.offsetWidth : 200));
+        y1 = Math.max(y1, c.y + (n ? n.offsetHeight : 60));
       }
-      const bw = Math.max(scroller.clientWidth / zoom, w + 600), bh = Math.max(scroller.clientHeight / zoom, h + 400);
+      if (!board.cards.length) { x0 = y0 = x1 = y1 = 0; }
+      // Open room around the cards: at least ROOM, and at least one screenful.
+      const mx = Math.max(ROOM, Math.ceil(scroller.clientWidth / zoom)), my = Math.max(ROOM, Math.ceil(scroller.clientHeight / zoom));
+      const nox = mx - x0, noy = my - y0;
+      bw = x1 - x0 + 2 * mx; bh = y1 - y0 + 2 * my;
       surface.style.width = `${bw}px`; surface.style.height = `${bh}px`;
       surface.style.transform = `scale(${zoom})`;
       sizer.style.width = `${bw * zoom}px`; sizer.style.height = `${bh * zoom}px`;
+      // When the origin moves, scroll by the same amount so the view stays put.
+      const dl = (nox - ox) * zoom, dt = (noy - oy) * zoom;
+      ox = nox; oy = noy;
+      origin.style.transform = `translate(${ox}px, ${oy}px)`;
+      if (dl) scroller.scrollLeft += dl;
+      if (dt) scroller.scrollTop += dt;
       zVal.textContent = `${Math.round(zoom * 100)}%`;
     }
     function centre(c) {
@@ -241,7 +259,9 @@
     }
     function drawLinks() {
       svg.replaceChildren();
-      svg.setAttribute('width', surface.offsetWidth); svg.setAttribute('height', surface.offsetHeight);
+      svg.setAttribute('width', bw); svg.setAttribute('height', bh);
+      svg.setAttribute('viewBox', `${-ox} ${-oy} ${bw} ${bh}`);
+      svg.style.left = `${-ox}px`; svg.style.top = `${-oy}px`;
       for (const l of board.links) {
         const a = byId(l[0]), b = byId(l[1]);
         if (!a || !b) continue;
@@ -405,9 +425,7 @@
           n.classList.add('is-dragging');
           if (!sel.has(c.id)) select(c.id, drag.add);
         }
-        // The whole group stops together at the top and left edges.
-        let bx = dx / zoom, by = dy / zoom;
-        for (const [, x, y] of drag.start) { bx = Math.max(bx, -x); by = Math.max(by, -y); }
+        const bx = dx / zoom, by = dy / zoom;
         for (const [o, x, y] of drag.start) { o.x = Math.round(x + bx); o.y = Math.round(y + by); place(o); }
         drawLinks();
       });
@@ -440,7 +458,7 @@
       const from0 = sel.has(from.id) && sel.size > 1 ? picked() : [from];
       const ids = new Set(from0.map((c) => c.id));
       const starts = from0.map(centre);
-      const at = (ev) => { const r = surface.getBoundingClientRect(); return [(ev.clientX - r.left) / zoom, (ev.clientY - r.top) / zoom]; };
+      const at = (ev) => { const r = origin.getBoundingClientRect(); return [(ev.clientX - r.left) / zoom, (ev.clientY - r.top) / zoom]; };
       const under = (ev) => {
         const hit = document.elementFromPoint(ev.clientX, ev.clientY);
         const to = hit && hit.closest && hit.closest('.note');
@@ -478,10 +496,10 @@
           if (hit && scroller.contains(hit) && !hit.closest('.note')) {
             // Not saved until it has text; left empty, it goes away again.
             const [x, y] = at(ev);
-            const c = { id: newId(), text: '', x: Math.max(0, Math.round(x - 20)), y: Math.max(0, Math.round(y - 18)), state: 0 };
+            const c = { id: newId(), text: '', x: Math.round(x - 20), y: Math.round(y - 18), state: 0 };
             board.cards.push(c);
             for (const f of from0) board.links.push([f.id, c.id]);
-            const n = cardNode(c); nodes.set(c.id, n); surface.append(n); place(c);
+            const n = cardNode(c); nodes.set(c.id, n); origin.append(n); place(c);
             select(c.id);
             sizeBoard();
             n._edit();
@@ -511,7 +529,7 @@
     function build() {
       for (const n of nodes.values()) n.remove();
       nodes.clear();
-      for (const c of board.cards) { const n = cardNode(c); nodes.set(c.id, n); surface.append(n); place(c); }
+      for (const c of board.cards) { const n = cardNode(c); nodes.set(c.id, n); origin.append(n); place(c); }
       for (const id of [...sel]) if (!nodes.has(id)) sel.delete(id);
       paint();
       requestAnimationFrame(() => { sizeBoard(); drawLinks(); });
@@ -532,11 +550,11 @@
         x = parent.x + (pn ? pn.offsetWidth : 180) + 70;
         y = parent.y + kids * 64 - 20;
       } else {
-        x = scroller.scrollLeft / zoom + Math.min(scroller.clientWidth / zoom / 2 - 90, 60);
-        y = scroller.scrollTop / zoom + 40;
+        x = scroller.scrollLeft / zoom - ox + Math.min(scroller.clientWidth / zoom / 2 - 90, 60);
+        y = scroller.scrollTop / zoom - oy + 40;
       }
       // Step down until the new card does not sit on top of another one.
-      x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+      x = Math.round(x); y = Math.round(y);
       const hits = (yy) => board.cards.some((o) => {
         const on = nodes.get(o.id), ow = on ? on.offsetWidth : 180, oh = on ? on.offsetHeight : 40;
         return x < o.x + ow + 12 && x + 200 > o.x - 12 && yy < o.y + oh + 12 && yy + 44 > o.y - 12;
@@ -545,7 +563,7 @@
       const c = { id, text: v, x, y, state: 0 };
       board.cards.push(c);
       if (parent) board.links.push([parent.id, id]);
-      const n = cardNode(c); nodes.set(id, n); surface.append(n); place(c);
+      const n = cardNode(c); nodes.set(id, n); origin.append(n); place(c);
       input.value = ''; input.style.height = '';
       save();
       requestAnimationFrame(() => { sizeBoard(); drawLinks(); });
@@ -560,7 +578,7 @@
     // as usual unless the Select switch is on.
     let pan = null, box = null, space = false;
     const marquee = el('div', 'sb-marquee');
-    const spot = (e) => { const r = surface.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
+    const spot = (e) => { const r = origin.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
     surface.addEventListener('pointerdown', (e) => {
       if (e.target !== surface && e.target !== svg && !(e.target instanceof SVGElement)) return;
       const ae = document.activeElement;
@@ -583,7 +601,7 @@
       if (!box || e.pointerId !== box.id) return;
       const [x, y] = spot(e);
       if (!box.moved && Math.hypot(x - box.x, y - box.y) * zoom < 5) return;
-      if (!box.moved) { box.moved = true; surface.append(marquee); }
+      if (!box.moved) { box.moved = true; origin.append(marquee); }
       const l = Math.min(x, box.x), t = Math.min(y, box.y), w = Math.abs(x - box.x), h = Math.abs(y - box.y);
       marquee.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;border-width:${1 / zoom}px`;
       const ids = new Set(box.keep);
@@ -608,11 +626,11 @@
       z = Math.min(ZMAX, Math.max(ZMIN, z));
       if (Math.abs(z - zoom) < 0.001) return;
       if (cx == null) { cx = scroller.clientWidth / 2; cy = scroller.clientHeight / 2; }
-      const bx = (scroller.scrollLeft + cx) / zoom, by = (scroller.scrollTop + cy) / zoom;
+      const bx = (scroller.scrollLeft + cx) / zoom - ox, by = (scroller.scrollTop + cy) / zoom - oy;
       zoom = z;
       write(ZOOM, Math.round(z * 100) / 100);
       sizeBoard();
-      scroller.scrollLeft = bx * z - cx; scroller.scrollTop = by * z - cy;
+      scroller.scrollLeft = (bx + ox) * z - cx; scroller.scrollTop = (by + oy) * z - cy;
     }
     const local = (e) => { const r = scroller.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     scroller.addEventListener('wheel', (e) => {
@@ -666,7 +684,7 @@
       if (arrow && sel.size && !mod) {
         e.preventDefault();
         const cs = picked(), step = e.shiftKey ? 1 : 10;
-        const dx = Math.max(arrow[0] * step, -Math.min(...cs.map((c) => c.x))), dy = Math.max(arrow[1] * step, -Math.min(...cs.map((c) => c.y)));
+        const dx = arrow[0] * step, dy = arrow[1] * step;
         for (const c of cs) { c.x += dx; c.y += dy; place(c); }
         save(); sizeBoard(); drawLinks();
       }
