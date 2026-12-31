@@ -426,6 +426,48 @@
       "x": 1026,
       "y": 2314,
       "state": 1
+    },
+    {
+      "id": "mybkwnow1yns",
+      "text": "反常积分的敛散性",
+      "x": 1202,
+      "y": 2020,
+      "state": 2
+    },
+    {
+      "id": "mybkxc5oawlp",
+      "text": "无穷限反常积分",
+      "x": 1418,
+      "y": 1991,
+      "state": 2
+    },
+    {
+      "id": "mybkxhlzqjqa",
+      "text": "瑕积分",
+      "x": 1482,
+      "y": 2047,
+      "state": 2
+    },
+    {
+      "id": "mybkybfucfoc",
+      "text": "利用定积分求平面图形的面积",
+      "x": 637,
+      "y": 2332,
+      "state": 1
+    },
+    {
+      "id": "mybkyt0bj5e6",
+      "text": "双纽线、心形线、星形线、摆线、极坐标扇形",
+      "x": 712,
+      "y": 2466,
+      "state": 1
+    },
+    {
+      "id": "mybl0ihsfywz",
+      "text": "利用定积分求体积",
+      "x": 453,
+      "y": 2200,
+      "state": 0
     }
   ],
   "links": [
@@ -660,7 +702,27 @@
     [
       "my7lkj4yv1fk",
       "my7ln1ux21nz"
+    ],
+    [
+      "mybkwnow1yns",
+      "mybkxc5oawlp"
+    ],
+    [
+      "mybkwnow1yns",
+      "mybkxhlzqjqa"
+    ],
+    [
+      "my7lidrejsqj",
+      "mybkybfucfoc"
+    ],
+    [
+      "mybkybfucfoc",
+      "mybkyt0bj5e6"
+    ],
+    [
+      "my7lidrejsqj",
+      "mybl0ihsfywz"
     ]
   ],
-  "updated": 1798722341683
+  "updated": 1798722670515
 }
